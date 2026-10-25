@@ -46,3 +46,39 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# ------------------------------------------------------------------
+# Secrets & credentials — never commit these
+# ------------------------------------------------------------------
+
+# Firebase (regenerate with `flutterfire configure`)
+lib/firebase_options.dart
+firebase.json
+.firebase/
+**/google-services.json
+**/GoogleService-Info.plist
+*-service-account*.json
+service-account*.json
+
+# Environment / dart-define files
+.env
+.env.*
+!.env.example
+*.env.json
+dart_defines*.json
+
+# Android signing
+**/key.properties
+**/*.keystore
+**/*.jks
+
+# Apple signing & keys
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+
+# Generic keys / certificates
+*.pem
+*.key
