@@ -1,0 +1,557 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
+
+import '../../app/router.dart';
+import '../../app/services.dart';
+import '../../core/theme.dart';
+import '../../core/waveforms.dart';
+import '../../core/widgets.dart';
+import '../../data/content_library.dart';
+import '../../data/models/analysis.dart';
+import '../../data/models/session.dart';
+import '../../services/analysis/script_markup.dart';
+import '../../services/analysis/text_utils.dart';
+import '../../services/audio/playback_controller.dart';
+import '../../services/audio/reference_voice.dart';
+import 'coach_section.dart';
+import 'transcript_views.dart';
+
+/// Playback with highlights, transcript and coaching for one session.
+class ResultsScreen extends StatefulWidget {
+  const ResultsScreen({super.key, required this.sessionId});
+  final int sessionId;
+
+  @override
+  State<ResultsScreen> createState() => _ResultsScreenState();
+}
+
+class _ResultsScreenState extends State<ResultsScreen> {
+  late final PracticeSession? _session = appState.sessionById(widget.sessionId);
+  final _player = PlaybackController();
+  final _reference = ReferenceVoice();
+  bool _audioAvailable = false;
+  bool _audioChecked = false;
+  int? _selectedMs;
+  Set<MarkerType> _hidden = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAudio();
+  }
+
+  Future<void> _loadAudio() async {
+    final s = _session;
+    if (s == null) return;
+    final store = appState.audioStore;
+    final ok = await store.exists(s.audioRef) &&
+        await _player.load(store.sourceFor(s.audioRef!), knownDuration: s.duration);
+    if (mounted) {
+      setState(() {
+        _audioAvailable = ok;
+        _audioChecked = true;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _player.dispose();
+    _reference.dispose();
+    super.dispose();
+  }
+
+  void _jumpTo(int ms) {
+    setState(() => _selectedMs = ms);
+    if (_audioAvailable) _player.playFrom(Duration(milliseconds: ms));
+  }
+
+  void _seek(int ms) {
+    if (_audioAvailable) _player.seek(Duration(milliseconds: ms));
+  }
+
+  void _tryAgain() {
+    final s = _session!;
+    final route = switch (s.mode) {
+      PracticeMode.pronunciation || PracticeMode.pacing => s.refId == null ? null : Routes.drill(s.refId!),
+      PracticeMode.eli5 => s.refId != null ? Routes.eli5Topic(s.refId!) : Routes.eli5Custom(s.title),
+      PracticeMode.journal => Routes.journal(promptId: s.refId),
+    };
+    if (route != null) context.pushReplacement(route);
+  }
+
+  void _done() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(Routes.today);
+    }
+  }
+
+  Future<void> _delete() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this recording?'),
+        content: const Text('The audio and its feedback will be removed from this device.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    await _player.stop();
+    await appState.deleteSession(_session!);
+    if (mounted) _done();
+  }
+
+  Future<void> _playOriginal() async {
+    final drill = ContentLibrary.drill(_session?.refId);
+    if (drill == null) return;
+    if (_reference.speaking.value) {
+      await _reference.stop();
+      return;
+    }
+    await _player.pause();
+    await _reference.play(
+      drillId: drill.id,
+      tokens: [for (final t in ScriptMarkup.parse(drill.text)) t.text],
+      speakable: ScriptMarkup.speakableText(drill.text),
+      accent: _session!.accent,
+      targetWpm: drill.targetWpm,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _session;
+    final a = s?.analysis;
+    if (s == null || a == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const EmptyState(
+          title: 'Session not found',
+          message: 'It may have been deleted.',
+        ),
+      );
+    }
+
+    final markers = a.markers.where((m) => !_hidden.contains(m.type)).toList();
+    final noSpeech = a.words.isEmpty;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(s.mode.label),
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (v) {
+              if (v == 'delete') _delete();
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'delete', child: Text('Delete recording')),
+            ],
+          ),
+        ],
+      ),
+      body: PageBody(
+        children: [
+          if (a.isPreview)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: InfoBanner(
+                icon: Icons.science_outlined,
+                color: context.echo.mode(PracticeMode.pacing),
+                title: 'Preview analysis',
+                text: 'Timing, pauses and freezes come from your real recording. The words are sample '
+                    'text until the on-device speech engine is added, so fillers and word feedback are illustrative.',
+              ),
+            ),
+          _ScoreHeader(session: s, analysis: a),
+          const SectionHeader('Highlight reel'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SignalBuilder(
+                    signal: _player.position,
+                    builder: (context, pos, _) => MarkerWaveform(
+                      levels: s.levels,
+                      levelIntervalMs: s.levelIntervalMs,
+                      durationMs: s.durationMs,
+                      positionMs: pos.inMilliseconds,
+                      markers: markers,
+                      selectedMs: _selectedMs,
+                      onSeek: _audioAvailable ? _seek : null,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _PlayerControls(
+                    player: _player,
+                    durationMs: s.durationMs,
+                    enabled: _audioAvailable,
+                  ),
+                  if (_audioChecked && !_audioAvailable)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        appState.audioStore.persistsAudio
+                            ? 'The audio for this session is no longer on this device.'
+                            : 'In the web version, audio is kept only until the page is reloaded. Feedback is saved.',
+                        style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                      ),
+                    ),
+                  if (s.mode.isShadowing && ReferenceVoice.ttsSupported) ...[
+                    const Divider(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SignalBuilder(
+                            signal: _reference.speaking,
+                            builder: (context, speaking, _) => OutlinedButton.icon(
+                              onPressed: _playOriginal,
+                              icon: Icon(speaking ? Icons.stop_rounded : Icons.record_voice_over_outlined),
+                              label: Text(speaking ? 'Stop' : 'Play original'),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton.tonalIcon(
+                            onPressed: _audioAvailable
+                                ? () async {
+                                    await _reference.stop();
+                                    await _player.seek(Duration.zero);
+                                    await _player.play();
+                                  }
+                                : null,
+                            icon: const Icon(Icons.person_outline_rounded),
+                            label: const Text('Play mine'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (a.markers.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _MarkerLegend(
+                      markers: a.markers,
+                      hidden: _hidden,
+                      onToggle: (t) => setState(() {
+                        _hidden = {..._hidden};
+                        if (!_hidden.remove(t)) _hidden.add(t);
+                      }),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (!noSpeech && s.mode.isShadowing && a.script.isNotEmpty) ...[
+            const SectionHeader('Script check'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: ScriptComparisonView(results: a.script, onTapWord: _jumpTo),
+              ),
+            ),
+          ],
+          if (!noSpeech) ...[
+            SectionHeader(s.mode.isShadowing ? 'What we heard' : 'Transcript'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: SignalBuilder(
+                  signal: _player.position,
+                  builder: (context, pos, _) => TranscriptView(
+                    words: a.words,
+                    positionMs: _player.playing.value ? pos.inMilliseconds : -1,
+                    onTapWord: _jumpTo,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (markers.isNotEmpty) ...[
+            SectionHeader('Moments (${markers.length})'),
+            Card(
+              child: Column(
+                children: [
+                  for (final m in markers.take(40)) _MomentTile(marker: m, onTap: () => _jumpTo(m.atMs)),
+                ],
+              ),
+            ),
+          ],
+          const SectionHeader('Recovery coach'),
+          CoachSection(tips: a.tips, onJump: _audioAvailable ? _jumpTo : null),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _tryAgain,
+                  icon: const Icon(Icons.replay_rounded),
+                  label: const Text('Try again'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: FilledButton(onPressed: _done, child: const Text('Done'))),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScoreHeader extends StatelessWidget {
+  const _ScoreHeader({required this.session, required this.analysis});
+  final PracticeSession session;
+  final SpeechAnalysis analysis;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = analysis.metrics;
+    final hasWords = analysis.words.isNotEmpty;
+    final tiles = <Widget>[
+      MetricTile(
+        label: 'Pace',
+        value: hasWords ? '${m.wpm}' : '-',
+        unit: 'wpm',
+        hint: 'Target ~${m.targetWpm ?? 140}',
+        icon: Icons.speed_rounded,
+      ),
+      if (!session.mode.isShadowing)
+        MetricTile(
+          label: 'Fillers',
+          value: m.fillersPerMinute.toStringAsFixed(1),
+          unit: '/min',
+          hint: '${m.fillerCount} total',
+          icon: Icons.chat_bubble_outline_rounded,
+          color: context.echo.marker(MarkerType.filler),
+        ),
+      if (m.accuracy != null)
+        MetricTile(
+          label: 'Script accuracy',
+          value: '${m.accuracy}',
+          unit: '%',
+          icon: Icons.spellcheck_rounded,
+          color: context.echo.mode(session.mode),
+        ),
+      if (m.pauseTargets != null && m.pauseTargets! > 0)
+        MetricTile(
+          label: 'Pauses landed',
+          value: '${m.pauseHits ?? 0}/${m.pauseTargets}',
+          icon: Icons.pause_circle_outline_rounded,
+          color: context.echo.marker(MarkerType.pause),
+        ),
+      MetricTile(
+        label: 'Freezes',
+        value: '${m.freezeCount}',
+        hint: m.longestPauseMs > 0 ? 'Longest ${formatSeconds(m.longestPauseMs)}' : 'No long pauses',
+        icon: Icons.ac_unit_rounded,
+        color: context.echo.marker(MarkerType.freeze),
+      ),
+      if (m.jargonCount != null)
+        MetricTile(
+          label: 'Jargon',
+          value: '${m.jargonCount}',
+          hint: m.jargonCount == 0 ? 'Plain and simple' : 'terms to simplify',
+          icon: Icons.school_outlined,
+          color: context.echo.marker(MarkerType.jargon),
+        ),
+    ];
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                ScoreRing(score: m.overallScore, size: 92, label: 'score'),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(session.title, style: context.text.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: 6),
+                      Text(
+                        analysis.headline,
+                        style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (hasWords) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  _SubScore('Clarity', m.clarityScore),
+                  _SubScore('Flow', m.flowScore),
+                  _SubScore('Pace', m.paceScore),
+                ],
+              ),
+              const SizedBox(height: 14),
+              MetricGrid(children: tiles),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SubScore extends StatelessWidget {
+  const _SubScore(this.label, this.value);
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(label, style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+              const Spacer(),
+              Text('$value', style: context.text.labelLarge),
+            ],
+          ),
+          const SizedBox(height: 4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: value / 100,
+              minHeight: 6,
+              color: ScoreRing.colorFor(context, value),
+              backgroundColor: context.colors.outlineVariant,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _PlayerControls extends StatelessWidget {
+  const _PlayerControls({required this.player, required this.durationMs, required this.enabled});
+  final PlaybackController player;
+  final int durationMs;
+  final bool enabled;
+
+  static const _speeds = [1.0, 0.75, 1.25];
+
+  @override
+  Widget build(BuildContext context) => SignalConsumer(
+    signals: [player.playing, player.position, player.speed],
+    builder: (context, _) {
+      final playing = player.playing.value;
+      final pos = player.position.value.inMilliseconds;
+      final speed = player.speed.value;
+      return Row(
+        children: [
+          IconButton.filled(
+            onPressed: enabled ? player.toggle : null,
+            icon: Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+            iconSize: 30,
+            tooltip: playing ? 'Pause' : 'Play',
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            onPressed: enabled ? () => player.seek(player.position.value - const Duration(seconds: 5)) : null,
+            icon: const Icon(Icons.replay_5_rounded),
+            tooltip: 'Back 5 seconds',
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '${formatClock(pos)} / ${formatClock(durationMs)}',
+            style: context.text.labelLarge?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+          ),
+          const Spacer(),
+          TextButton(
+            onPressed: enabled
+                ? () => player.setSpeed(_speeds[(_speeds.indexOf(speed) + 1) % _speeds.length])
+                : null,
+            child: Text('${speed == speed.roundToDouble() ? speed.toInt() : speed}x'),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _MarkerLegend extends StatelessWidget {
+  const _MarkerLegend({required this.markers, required this.hidden, required this.onToggle});
+  final List<SpeechMarker> markers;
+  final Set<MarkerType> hidden;
+  final ValueChanged<MarkerType> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final counts = <MarkerType, int>{};
+    for (final m in markers) {
+      counts[m.type] = (counts[m.type] ?? 0) + 1;
+    }
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final t in MarkerType.values)
+          if (counts[t] != null)
+            FilterChip(
+              showCheckmark: false,
+              selected: !hidden.contains(t),
+              onSelected: (_) => onToggle(t),
+              avatar: CircleAvatar(radius: 5, backgroundColor: context.echo.marker(t)),
+              label: Text('${t.label} ${counts[t]}'),
+              visualDensity: VisualDensity.compact,
+            ),
+      ],
+    );
+  }
+}
+
+class _MomentTile extends StatelessWidget {
+  const _MomentTile({required this.marker, required this.onTap});
+  final SpeechMarker marker;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.echo.marker(marker.type);
+    final detail = marker.type == MarkerType.freeze || marker.type == MarkerType.pause
+        ? (marker.detail == null ? null : 'After "${marker.detail}"')
+        : marker.detail;
+    return ListTile(
+      onTap: onTap,
+      dense: true,
+      leading: CircleAvatar(
+        radius: 16,
+        backgroundColor: c.withValues(alpha: 0.15),
+        child: Icon(EchoIcons.marker(marker.type), size: 17, color: c),
+      ),
+      title: Text('${marker.type.label} · ${marker.label}', style: context.text.titleSmall),
+      subtitle: detail == null
+          ? null
+          : Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
+      trailing: Text(
+        formatClock(marker.atMs),
+        style: context.text.labelLarge?.copyWith(
+          color: context.colors.primary,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+}

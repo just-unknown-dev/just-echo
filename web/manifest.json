@@ -1,11 +1,11 @@
 {
-    "name": "just_echo",
-    "short_name": "just_echo",
+    "name": "Just Echo",
+    "short_name": "Just Echo",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "A daily voice gym for clearer, more confident speaking.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

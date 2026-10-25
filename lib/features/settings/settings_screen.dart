@@ -1,0 +1,238 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
+
+import '../../app/demo_data.dart';
+import '../../app/services.dart';
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
+import '../../data/models/content.dart';
+import '../../data/models/settings.dart';
+import '../../services/audio/reference_voice.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  Future<void> _pickTime(BuildContext context, AppSettings s) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: s.reminderHour, minute: s.reminderMinute),
+    );
+    if (picked == null) return;
+    await appState.setReminders(enabled: true, hour: picked.hour, minute: picked.minute);
+  }
+
+  Future<void> _toggleReminders(BuildContext context, bool on) async {
+    final ok = await appState.setReminders(enabled: on);
+    if (on && !ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Notifications are blocked. Allow them for Just Echo in your system settings.'),
+      ));
+    }
+  }
+
+  Future<void> _deleteAll(BuildContext context) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete all practice data?'),
+        content: const Text(
+          'This removes every recording, its feedback, and your streak history from this device. '
+          'It cannot be undone.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete everything'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    await appState.deleteAllData();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('All practice data deleted.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = appState;
+    return Scaffold(
+      body: SafeArea(
+        child: SignalBuilder(
+          signal: state.settings,
+          builder: (context, s, _) => PageBody(
+            children: [
+              const SizedBox(height: 12),
+              Text('Settings', style: context.text.headlineMedium),
+              const SectionHeader('Practice', top: 20),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.public_rounded),
+                      title: const Text('Target accent'),
+                      subtitle: const Text('Drill voice and stress hints'),
+                      trailing: SegmentedButton<Accent>(
+                        segments: const [
+                          ButtonSegment(value: Accent.us, label: Text('US')),
+                          ButtonSegment(value: Accent.uk, label: Text('UK')),
+                        ],
+                        selected: {s.accent},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (v) => state.updateSettings((x) => x.copyWith(accent: v.first)),
+                      ),
+                    ),
+                    SwitchListTile(
+                      secondary: const Icon(Icons.headphones_rounded),
+                      value: s.shadowAlong,
+                      onChanged: ReferenceVoice.ttsSupported
+                          ? (v) => state.updateSettings((x) => x.copyWith(shadowAlong: v))
+                          : null,
+                      title: const Text('Shadow along by default'),
+                      subtitle: const Text('Speak with the reference voice instead of after it'),
+                    ),
+                  ],
+                ),
+              ),
+              const SectionHeader('Reminders'),
+              Card(
+                child: Column(
+                  children: [
+                    SwitchListTile(
+                      secondary: const Icon(Icons.notifications_active_outlined),
+                      value: s.remindersEnabled && state.reminders.supported,
+                      onChanged: state.reminders.supported ? (v) => _toggleReminders(context, v) : null,
+                      title: const Text('Daily practice reminder'),
+                      subtitle: Text(state.reminders.supported
+                          ? 'A nudge for your 5-minute warm-up'
+                          : 'Available in the Android, iOS, macOS and Windows apps'),
+                    ),
+                    if (s.remindersEnabled && state.reminders.supported)
+                      ListTile(
+                        leading: const Icon(Icons.schedule_rounded),
+                        title: const Text('Time'),
+                        trailing: Text(
+                          TimeOfDay(hour: s.reminderHour, minute: s.reminderMinute).format(context),
+                          style: context.text.titleMedium,
+                        ),
+                        onTap: () => _pickTime(context, s),
+                      ),
+                  ],
+                ),
+              ),
+              const SectionHeader('Appearance'),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.contrast_rounded),
+                  title: const Text('Theme'),
+                  trailing: SegmentedButton<AppThemeMode>(
+                    segments: const [
+                      ButtonSegment(value: AppThemeMode.system, label: Text('Auto')),
+                      ButtonSegment(value: AppThemeMode.light, label: Text('Light')),
+                      ButtonSegment(value: AppThemeMode.dark, label: Text('Dark')),
+                    ],
+                    selected: {s.themeMode},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (v) => state.updateSettings((x) => x.copyWith(themeMode: v.first)),
+                  ),
+                ),
+              ),
+              const SectionHeader('Coaching engine'),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.graphic_eq_rounded),
+                      title: const Text('Speech analysis'),
+                      subtitle: Text(
+                        state.analyzer.transcriber.isPreview
+                            ? 'Preview: pauses and timing are measured from your recording; words are sample '
+                                'text until the on-device speech engine arrives.'
+                            : 'On-device: ${state.analyzer.transcriber.engineName}',
+                      ),
+                      isThreeLine: true,
+                    ),
+                    const Divider(indent: 16, endIndent: 16),
+                    ListTile(
+                      leading: const Icon(Icons.rule_rounded),
+                      title: const Text('Coaching tips'),
+                      subtitle: Text(state.analyzer.coach.name),
+                    ),
+                    const Divider(indent: 16, endIndent: 16),
+                    const SwitchListTile(
+                      secondary: Icon(Icons.auto_awesome_outlined),
+                      value: false,
+                      onChanged: null,
+                      title: Text('Smart tips (optional download)'),
+                      subtitle: Text(
+                        'Coming soon: download a small on-device AI model (about 1-2 GB) for more '
+                        'personal tips. Still fully offline and private.',
+                      ),
+                      isThreeLine: true,
+                    ),
+                  ],
+                ),
+              ),
+              const SectionHeader('Your data'),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.lock_outline_rounded),
+                      title: const Text('Stored only on this device'),
+                      subtitle: Text(state.audioStore.persistsAudio
+                          ? 'No account, no uploads. Recordings stay in the app\'s folder until you delete them.'
+                          : 'No account, no uploads. On the web, audio is kept until you reload; feedback is saved in this browser.'),
+                      isThreeLine: true,
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.delete_outline_rounded, color: context.colors.error),
+                      title: Text('Delete all practice data', style: TextStyle(color: context.colors.error)),
+                      onTap: () => _deleteAll(context),
+                    ),
+                  ],
+                ),
+              ),
+              if (!kReleaseMode) ...[
+                const SectionHeader('Developer'),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.dataset_outlined),
+                    title: const Text('Add sample sessions'),
+                    subtitle: const Text('Two weeks of example practice, analysed by the real engine (no audio). '
+                        'Debug and profile builds only.'),
+                    isThreeLine: true,
+                    onTap: () async {
+                      final n = await DemoData.seed(state);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added $n sample sessions.')));
+                      }
+                    },
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              Center(
+                child: Column(
+                  children: [
+                    const EchoMark(size: 56, animate: false),
+                    const SizedBox(height: 8),
+                    Text('Just Echo 1.0.0', style: context.text.labelLarge),
+                    Text(
+                      'Your daily voice gym',
+                      style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
