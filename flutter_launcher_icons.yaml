@@ -15,21 +15,19 @@ flutter_launcher_icons:
 
   ios: true
   remove_alpha_ios: true
-  background_color_ios: "#0F766E"
+  background_color_ios: "#3C3489"
   image_path_ios_dark_transparent: "assets/branding/ios_dark.png"
   image_path_ios_tinted_grayscale: "assets/branding/ios_tinted.png"
   desaturate_tinted_to_grayscale_ios: true
 
+  # macOS, Windows and web icons are written by the render script so their
+  # 16-32 px sizes use the simplified marks (this tool can only shrink one
+  # image).
   macos:
-    generate: true
-    image_path: "assets/branding/icon_macos.png"
+    generate: false
 
   windows:
-    generate: true
-    image_path: "assets/branding/icon_rounded.png"
-    icon_size: 256
+    generate: false
 
-  # Web icons (favicon, PWA and maskable) are written directly by the render
-  # script, because maskable icons need a full-bleed image.
   web:
     generate: false

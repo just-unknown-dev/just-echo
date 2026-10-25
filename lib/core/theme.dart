@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/models/analysis.dart';
+import 'brand.dart';
 import '../data/models/session.dart';
 
 /// Brand and semantic colours that Material's scheme doesn't cover.
@@ -31,14 +32,14 @@ class EchoColors extends ThemeExtension<EchoColors> {
   static const light = EchoColors(
     modes: {
       PracticeMode.pronunciation: Color(0xFF0D9488),
-      PracticeMode.pacing: Color(0xFF6366F1),
+      PracticeMode.pacing: Color(0xFF2563EB),
       PracticeMode.eli5: Color(0xFFD97706),
       PracticeMode.journal: Color(0xFFE11D48),
     },
     markers: {
       MarkerType.filler: Color(0xFFF59E0B),
       MarkerType.pause: Color(0xFF38BDF8),
-      MarkerType.freeze: Color(0xFF6366F1),
+      MarkerType.freeze: Color(0xFF0369A1),
       MarkerType.backtrack: Color(0xFFEC4899),
       MarkerType.mumble: Color(0xFFA855F7),
       MarkerType.rushed: Color(0xFFEF4444),
@@ -49,21 +50,21 @@ class EchoColors extends ThemeExtension<EchoColors> {
     success: Color(0xFF16A34A),
     warning: Color(0xFFD97706),
     streak: Color(0xFFF97316),
-    waveform: Color(0xFFCBD5D1),
-    waveformPlayed: Color(0xFF0F766E),
+    waveform: Color(0xFFD3D2DE),
+    waveformPlayed: Color(0xFF4F46C8),
   );
 
   static const dark = EchoColors(
     modes: {
       PracticeMode.pronunciation: Color(0xFF2DD4BF),
-      PracticeMode.pacing: Color(0xFF818CF8),
+      PracticeMode.pacing: Color(0xFF60A5FA),
       PracticeMode.eli5: Color(0xFFFBBF24),
       PracticeMode.journal: Color(0xFFFB7185),
     },
     markers: {
       MarkerType.filler: Color(0xFFFBBF24),
       MarkerType.pause: Color(0xFF7DD3FC),
-      MarkerType.freeze: Color(0xFF818CF8),
+      MarkerType.freeze: Color(0xFF0EA5E9),
       MarkerType.backtrack: Color(0xFFF472B6),
       MarkerType.mumble: Color(0xFFC084FC),
       MarkerType.rushed: Color(0xFFF87171),
@@ -74,8 +75,8 @@ class EchoColors extends ThemeExtension<EchoColors> {
     success: Color(0xFF4ADE80),
     warning: Color(0xFFFBBF24),
     streak: Color(0xFFFB923C),
-    waveform: Color(0xFF34413D),
-    waveformPlayed: Color(0xFF2DD4BF),
+    waveform: Color(0xFF343446),
+    waveformPlayed: Color(0xFFA5A0F2),
   );
 
   @override
@@ -93,21 +94,36 @@ extension EchoThemeContext on BuildContext {
 }
 
 class AppTheme {
-  static const seed = Color(0xFF0F766E);
+  /// Brand indigo (matches the app icon).
+  static const seed = Brand.indigo;
 
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final base = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
+    // Fidelity keeps the accent close to the brand indigo; the default
+    // variant desaturates it into a dusty purple.
+    final base = ColorScheme.fromSeed(
+      seedColor: seed,
+      brightness: brightness,
+      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    );
     final scheme = base.copyWith(
-      surface: isDark ? const Color(0xFF0F1417) : const Color(0xFFF7F7F3),
-      surfaceContainerLowest: isDark ? const Color(0xFF0B0F11) : Colors.white,
-      surfaceContainerLow: isDark ? const Color(0xFF151B1E) : const Color(0xFFFFFFFF),
-      surfaceContainer: isDark ? const Color(0xFF1A2124) : const Color(0xFFF0F1EC),
-      surfaceContainerHigh: isDark ? const Color(0xFF20282B) : const Color(0xFFE9EBE5),
-      outlineVariant: isDark ? const Color(0xFF2A3437) : const Color(0xFFE2E5DE),
+      // Light mode: a vivid indigo between the icon's gradient stops (fidelity
+      // alone lands near navy). Dark mode keeps fidelity's lavender.
+      primary: isDark ? null : const Color(0xFF4A42B5),
+      // Fidelity makes the light container tone dark; keep it a pale tint so
+      // selected chips and highlighted cards stay readable.
+      primaryContainer: isDark ? null : const Color(0xFFE5E2FB),
+      onPrimaryContainer: isDark ? null : const Color(0xFF1F1A57),
+      // Slightly cool neutrals that sit well with indigo.
+      surface: isDark ? Brand.ink : Brand.paper,
+      surfaceContainerLowest: isDark ? const Color(0xFF0B0B12) : Colors.white,
+      surfaceContainerLow: isDark ? const Color(0xFF16161F) : const Color(0xFFFFFFFF),
+      surfaceContainer: isDark ? const Color(0xFF1C1C26) : const Color(0xFFF1F0F6),
+      surfaceContainerHigh: isDark ? const Color(0xFF23232E) : const Color(0xFFE8E7F0),
+      outlineVariant: isDark ? const Color(0xFF2C2C3A) : const Color(0xFFE3E2EC),
     );
 
     // Start from the platform's typography (keeps Roboto / SF / Segoe UI),

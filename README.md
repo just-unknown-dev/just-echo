@@ -142,21 +142,23 @@ Run the app against the emulators with the same `--dart-define` flags.
 
 ### Branding
 
-The logo (a speech bubble with voice bars, plus an offset "echo" outline) is
+The logo, "Mirror wave" (a voice wave above a softer reflection), is
 drawn in code in `lib/core/brand.dart` and used both in the app
 (`BrandIcon`, `BrandGlyph`, `EchoMark`) and for every platform icon and
-launch screen. Brand teal is `#0F766E`; dark surfaces use `#0F1417`.
+launch screen. Brand indigo is `#3C3489` (app accent `#4A42B5` in light
+mode); dark surfaces use `#101018`. Small icons use simplified 5-bar
+(about 20-40 px) and 3-bar (16 px) marks.
 
 To change it, edit `brand.dart`, then:
 
 ```bash
-flutter test tool/brand/render_brand_test.dart   # source PNGs + web icons
-dart run flutter_launcher_icons                  # Android, iOS, macOS, Windows
+flutter test tool/brand/render_brand_test.dart   # sources + macOS, Windows, web icons
+dart run flutter_launcher_icons                  # Android, iOS
 dart run flutter_native_splash:create            # launch screens
 ```
 
 Android gets adaptive and themed (monochrome) icons, iOS gets dark and tinted
-variants, and the launch screen is teal (light) or near-black (dark). Linux
+variants, and the launch screen is indigo (light) or near-black (dark). Linux
 uses no app icon yet.
 
 ### Screenshots

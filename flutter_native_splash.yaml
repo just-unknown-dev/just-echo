@@ -2,15 +2,15 @@
 # re-rendering them (flutter test tool/brand/render_brand_test.dart) run:
 #   dart run flutter_native_splash:create
 flutter_native_splash:
-  color: "#0F766E"
+  color: "#3C3489"
   image: assets/branding/splash_logo.png
-  color_dark: "#0F1417"
+  color_dark: "#101018"
   image_dark: assets/branding/splash_logo_dark.png
 
   android_12:
-    color: "#0F766E"
+    color: "#3C3489"
     image: assets/branding/splash_android12.png
-    color_dark: "#0F1417"
+    color_dark: "#101018"
     image_dark: assets/branding/splash_android12_dark.png
 
   android: true
