@@ -42,7 +42,7 @@ class _JustEchoAppState extends State<JustEchoApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) widget.state.refreshDay();
+    if (state == AppLifecycleState.resumed) widget.state.onResume();
   }
 
   @override

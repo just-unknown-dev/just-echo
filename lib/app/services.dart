@@ -6,6 +6,11 @@ import '../data/storage/settings_repository.dart';
 import '../services/analysis/preview_transcriber.dart';
 import '../services/analysis/speech_analyzer.dart';
 import '../services/audio/audio_store.dart';
+import '../services/cloud/cloud_auth.dart';
+import '../services/cloud/cloud_support.dart';
+import '../services/cloud/firebase_cloud_auth.dart';
+import '../services/cloud/firestore_remote_store.dart';
+import '../services/cloud/sync_meta_store.dart';
 import '../services/coach/rule_based_coach.dart';
 import '../services/reminders/reminder_service.dart';
 import 'app_state.dart';
@@ -31,6 +36,17 @@ Future<AppState> registerServices() async {
     settings = InMemorySettingsRepository();
   }
 
+  // Optional cloud: the app is fully usable if this fails or isn't supported.
+  final cloudReady = await CloudSupport.start();
+  SyncMetaStore syncMeta = InMemorySyncMetaStore();
+  if (cloudReady) {
+    try {
+      syncMeta = await JustStorageSyncMetaStore.open();
+    } catch (e) {
+      debugPrint('Sync bookmarks kept in memory: $e');
+    }
+  }
+
   final state = AppState(
     sessionRepo: sessions,
     settingsRepo: settings,
@@ -41,6 +57,9 @@ Future<AppState> registerServices() async {
       coach: const RuleBasedCoach(),
     ),
     reminders: ReminderService(),
+    auth: cloudReady ? FirebaseCloudAuth() : OfflineCloudAuth(),
+    remote: cloudReady ? FirestoreRemoteStore() : null,
+    syncMeta: syncMeta,
   );
 
   JustDi.registerSingleton<AppState>(state);

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
 
 import '../../app/demo_data.dart';
+import 'account_section.dart';
 import '../../app/services.dart';
 import '../../core/theme.dart';
 import '../../core/brand.dart';
@@ -33,13 +34,17 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Future<void> _deleteAll(BuildContext context) async {
+    final signedIn = appState.sync?.active ?? false;
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete all practice data?'),
-        content: const Text(
-          'This removes every recording, its feedback, and your streak history from this device. '
-          'It cannot be undone.',
+        content: Text(
+          signedIn
+              ? 'This removes every recording, its feedback, and your streak history from this device '
+                    'and from your cloud backup on all your devices. It cannot be undone.'
+              : 'This removes every recording, its feedback, and your streak history from this device. '
+                    'It cannot be undone.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
@@ -69,7 +74,9 @@ class SettingsScreen extends StatelessWidget {
             children: [
               const SizedBox(height: 12),
               Text('Settings', style: context.text.headlineMedium),
-              const SectionHeader('Practice', top: 20),
+              const SectionHeader('Account & sync', top: 20),
+              AccountSection(state: state),
+              const SectionHeader('Practice'),
               Card(
                 child: Column(
                   children: [
@@ -182,13 +189,17 @@ class SettingsScreen extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.lock_outline_rounded),
-                      title: const Text('Stored only on this device'),
-                      subtitle: Text(state.audioStore.persistsAudio
-                          ? 'No account, no uploads. Recordings stay in the app\'s folder until you delete them.'
-                          : 'No account, no uploads. On the web, audio is kept until you reload; feedback is saved in this browser.'),
-                      isThreeLine: true,
+                    SignalBuilder(
+                      signal: state.auth.user,
+                      builder: (context, user, _) => ListTile(
+                        leading: Icon(user == null ? Icons.lock_outline_rounded : Icons.cloud_done_outlined),
+                        title: Text(user == null ? 'Stored only on this device' : 'Saved here and backed up'),
+                        subtitle: Text(
+                          '${user == null ? 'No account, no uploads. ' : 'History, scores and settings sync to your account. '}'
+                          '${state.audioStore.persistsAudio ? 'Audio recordings stay in this device\'s app folder until you delete them.' : 'On the web, audio is kept until you reload.'}',
+                        ),
+                        isThreeLine: true,
+                      ),
                     ),
                     ListTile(
                       leading: Icon(Icons.delete_outline_rounded, color: context.colors.error),

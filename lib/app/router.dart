@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../data/models/content.dart';
+import '../features/account/account_screen.dart';
 import '../features/eli5/eli5_picker_screen.dart';
 import '../features/eli5/eli5_session_screen.dart';
 import '../features/journal/journal_screen.dart';
@@ -24,6 +25,7 @@ class Routes {
   static const progress = '/progress';
   static const history = '/progress/history';
   static const settings = '/settings';
+  static const account = '/account';
 
   static String drillLibrary(DrillKind kind) => '/practice/drills/${kind.name}';
   static const eli5Picker = '/practice/eli5';
@@ -83,7 +85,8 @@ GoRouter buildRouter(AppState state) => GoRouter(
         ]),
       ],
     ),
-    // Full-screen practice and results, above the tab bar.
+    // Full-screen screens above the tab bar.
+    GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen()),
     GoRoute(
       path: '/drill/:id',
       builder: (_, st) => DrillSessionScreen(drillId: st.pathParameters['id']!),

@@ -199,7 +199,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         appState.audioStore.persistsAudio
-                            ? 'The audio for this session is no longer on this device.'
+                            ? "The audio isn't on this device. Recordings stay on the device that made them."
                             : 'In the web version, audio is kept only until the page is reloaded. Feedback is saved.',
                         style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
                       ),

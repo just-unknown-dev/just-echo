@@ -227,7 +227,7 @@ class _SetupPage extends StatelessWidget {
       const SizedBox(height: 16),
       InfoBanner(
         icon: Icons.lock_outline_rounded,
-        text: 'No account needed. Your recordings and progress stay on this device.',
+        text: 'No account needed. Your recordings and progress stay on this device. You can turn on cloud backup later in Settings.',
       ),
     ],
   );

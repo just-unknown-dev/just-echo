@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
 
@@ -10,11 +12,18 @@ import '../services/analysis/speech_analyzer.dart';
 import '../services/analysis/text_utils.dart';
 import '../services/audio/audio_store.dart';
 import '../services/audio/recording_controller.dart';
+import '../services/cloud/cloud_auth.dart';
+import '../services/cloud/remote_store.dart';
+import '../services/cloud/sync_meta_store.dart';
+import '../services/cloud/sync_service.dart';
 import '../services/habits/habits.dart';
 import '../services/reminders/reminder_service.dart';
 
 /// App-wide state as signals: settings, session history and what's derived
-/// from them (streak, today's plan).
+/// from them (streak, today's plan), plus optional cloud sign-in and sync.
+///
+/// Offline first: everything works without an account. Signing in only adds
+/// backup and sync on top of the local database.
 class AppState {
   AppState({
     required this.sessionRepo,
@@ -22,15 +31,36 @@ class AppState {
     required this.audioStore,
     required this.analyzer,
     required this.reminders,
+    CloudAuth? auth,
+    RemoteStore? remote,
+    SyncMetaStore? syncMeta,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now;
+  }) : auth = auth ?? OfflineCloudAuth(),
+       _clock = clock ?? DateTime.now {
+    if (remote != null && this.auth.available) {
+      sync = SyncService(
+        repo: sessionRepo,
+        remote: remote,
+        meta: syncMeta ?? InMemorySyncMetaStore(),
+        onSessionsChanged: reloadSessions,
+        readSettings: () => settings.value,
+        applyRemotePrefs: _applyRemotePrefs,
+      );
+    }
+  }
 
   final SessionRepository sessionRepo;
   final SettingsRepository settingsRepo;
   final AudioStore audioStore;
   final SpeechAnalyzer analyzer;
   final ReminderService reminders;
+  final CloudAuth auth;
+
+  /// Null when cloud features aren't available on this device.
+  SyncService? sync;
   final DateTime Function() _clock;
+
+  bool get cloudAvailable => auth.available && sync != null;
 
   final settings = Signal(const AppSettings());
   final sessions = Signal<List<PracticeSession>>(const []);
@@ -49,17 +79,44 @@ class AppState {
 
   Future<void> load() async {
     settings.value = await settingsRepo.load();
-    try {
-      sessions.value = await sessionRepo.all();
-    } catch (e) {
-      debugPrint('Could not load sessions: $e');
-    }
+    await reloadSessions();
     loaded.value = true;
     // Windows reminders are scheduled a week at a time; top them up.
     final s = settings.value;
     if (s.remindersEnabled && reminders.supported) {
       await reminders.schedule(s.reminderHour, s.reminderMinute);
     }
+    if (cloudAvailable) {
+      auth.user.addListener(_onAuthChanged);
+      await auth.start();
+      _onAuthChanged();
+    }
+  }
+
+  /// Re-reads sessions from the local database (e.g. after a sync pull).
+  Future<void> reloadSessions() async {
+    try {
+      sessions.value = await sessionRepo.all();
+    } catch (e) {
+      debugPrint('Could not load sessions: $e');
+    }
+  }
+
+  void _onAuthChanged() {
+    final s = sync;
+    if (s == null) return;
+    final user = auth.user.value;
+    if (user != null) {
+      unawaited(s.start(user.uid));
+    } else if (s.active) {
+      unawaited(s.stop());
+    }
+  }
+
+  /// When the app comes back to the foreground.
+  void onResume() {
+    refreshDay();
+    if (sync?.active ?? false) unawaited(sync!.syncNow());
   }
 
   void refreshDay() {
@@ -68,9 +125,51 @@ class AppState {
   }
 
   Future<void> updateSettings(AppSettings Function(AppSettings) change) async {
-    final next = change(settings.value);
+    final current = settings.value;
+    var next = change(current);
+    if (next.syncedPrefsDiffer(current)) {
+      next = next.copyWith(prefsUpdatedAtMs: _clock().millisecondsSinceEpoch);
+      sync?.schedule();
+    }
     settings.value = next;
     await settingsRepo.save(next);
+  }
+
+  Future<void> _applyRemotePrefs(RemotePrefs prefs) async {
+    final next = prefs.applyTo(settings.value);
+    settings.value = next;
+    await settingsRepo.save(next);
+  }
+
+  // --- Account -----------------------------------------------------------------
+
+  /// Signs out. Practice stays on this device unless [removeLocalData].
+  Future<void> signOut({bool removeLocalData = false}) async {
+    await sync?.stop();
+    await auth.signOut();
+    if (removeLocalData) {
+      await sessionRepo.clear();
+      await audioStore.deleteAll();
+      sessions.value = const [];
+    }
+  }
+
+  /// Deletes the cloud copy of the user's data and their account. Practice
+  /// on this device is kept. Returns an error message, or null on success.
+  Future<String?> deleteAccount() async {
+    final user = auth.user.value;
+    final s = sync;
+    if (user == null || s == null) return null;
+    try {
+      await s.remote.deleteAll(user.uid).timeout(const Duration(seconds: 30));
+    } catch (e) {
+      debugPrint('Could not delete cloud data: $e');
+      return "Couldn't delete your cloud data. Check your connection and try again.";
+    }
+    await s.stop();
+    final error = await auth.deleteAccount();
+    if (error != null) return "Your cloud data was deleted, but the account itself wasn't: $error";
+    return null;
   }
 
   /// Turns reminders on or off. Returns false if they couldn't be enabled.
@@ -133,6 +232,7 @@ class AppState {
     sessions.value = [saved, ...sessions.value]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     refreshDay();
+    sync?.schedule();
     return saved;
   }
 
@@ -160,10 +260,20 @@ class AppState {
     await sessionRepo.delete(session.id!);
     await audioStore.delete(session.audioRef);
     sessions.value = sessions.value.where((s) => s.id != session.id).toList();
+    sync?.schedule();
   }
 
+  /// Deletes all practice. When signed in, the cloud copies are deleted too
+  /// (on the next sync); when signed out, only this device is affected.
   Future<void> deleteAllData() async {
-    await sessionRepo.clear();
+    if (sync?.active ?? false) {
+      for (final s in await sessionRepo.all()) {
+        if (s.id != null) await sessionRepo.delete(s.id!);
+      }
+      sync!.schedule();
+    } else {
+      await sessionRepo.clear();
+    }
     await audioStore.deleteAll();
     sessions.value = const [];
   }

@@ -27,6 +27,7 @@ import 'package:just_echo/services/audio/audio_store.dart';
 import 'package:just_echo/services/coach/rule_based_coach.dart';
 import 'package:just_echo/services/reminders/reminder_service.dart';
 
+import 'support/cloud_fakes.dart';
 import 'support/fakes.dart';
 
 const _enabled = bool.fromEnvironment('SCREENSHOTS');
@@ -45,9 +46,15 @@ Future<void> _loadFonts() async {
   await (FontLoader('MaterialIcons')..addFont(read('materialicons-regular.otf'))).load();
 }
 
-Future<AppState> _boot({required bool onboarded, AppThemeMode theme = AppThemeMode.light}) async {
+Future<AppState> _boot({
+  required bool onboarded,
+  AppThemeMode theme = AppThemeMode.light,
+  FakeCloudAuth? auth,
+}) async {
   JustDi.reset();
   final state = AppState(
+    auth: auth,
+    remote: auth == null ? null : InMemoryRemoteStore(),
     sessionRepo: InMemorySessionRepository(),
     settingsRepo: InMemorySettingsRepository(AppSettings(onboardingDone: onboarded, themeMode: theme)),
     audioStore: AudioStore(),
@@ -146,10 +153,28 @@ void main() {
       router().go(Routes.settings);
       await shot('17_settings');
 
+      // Account & sync (optional cloud), with a fake backend.
+      await tester.pumpWidget(const SizedBox());
+      final auth = FakeCloudAuth();
+      state = await _boot(onboarded: true, auth: auth);
+      await tester.pumpWidget(JustEchoApp(state: state));
+      await tester.pump();
+      router().go(Routes.settings);
+      await shot('20_settings_signed_out');
+      router().push(Routes.account);
+      await shot('21_account_sign_in');
+      await auth.createAccount('alex@example.com', 'secret1', displayName: 'Alex Rivera');
+      await tester.runAsync(() => state.sync!.syncNow());
+      router().pop();
+      await shot('22_settings_signed_in');
+
       // Dark theme.
       await state.updateSettings((s) => s.copyWith(themeMode: AppThemeMode.dark));
       router().go(Routes.today);
       await shot('18_today_dark');
+      await tester.runAsync(() => DemoData.seed(state));
+      router().go(Routes.today);
+      await shot('18b_today_dark');
       router().push(Routes.session(latest(PracticeMode.pacing).id!));
       await shot('19_results_pacing_dark');
 

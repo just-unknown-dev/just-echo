@@ -1,7 +1,8 @@
 # Just Echo
 
 A pocket speech coach: record yourself, play it back with highlights of where
-you stumbled, and get coaching on how to recover. Fully on-device, no account.
+you stumbled, and get coaching on how to recover. Offline-first: analysis runs
+on-device and no account is needed; cloud backup and sync are optional.
 
 ## Features (v1)
 
@@ -46,6 +47,8 @@ An optional on-device LLM coach (e.g. Gemma) can implement `CoachEngine`.
   [just_di](https://pub.dev/packages/just_di)
 - Storage: [just_database](https://pub.dev/packages/just_database) (sessions),
   [just_storage](https://pub.dev/packages/just_storage) (settings)
+- Optional cloud: firebase_auth (email/password, Google via google_sign_in)
+  and cloud_firestore
 - go_router, record, audioplayers, flutter_tts, fl_chart,
   flutter_local_notifications
 
@@ -78,6 +81,64 @@ flutter test
 
 Debug and profile builds have Settings > Developer > *Add sample sessions*,
 which fills two weeks of history using the real analyzer.
+
+### Cloud backup & sync (optional)
+
+Just Echo is offline-first: everything works without an account. Signing in
+(Settings > Account & sync) adds backup and sync through Firebase.
+
+| | Android | iOS | macOS | Web | Windows | Linux |
+|---|---|---|---|---|---|---|
+| Email/password | yes | yes | yes | yes | yes | no |
+| Google | yes | yes | yes | yes | no | no |
+
+What syncs: sessions (scores, transcripts, analysis, loudness envelope) and
+the accent/theme/shadow-along preferences. What doesn't: audio recordings,
+reminders, onboarding state.
+
+How it works (`lib/services/cloud/`):
+- The local database stays the source of truth; the UI never waits on the network.
+- Every session has a stable `syncId`; changes push in debounced batches and
+  pull by a server timestamp cursor, so a device with a wrong clock can't hide
+  changes. Conflicts resolve last-write-wins on `updatedAt`.
+- Deleting a synced session leaves a tombstone until the deletion is pushed.
+- A live listener brings in other devices' changes while the app is open.
+- Offline or failing syncs just retry later; nothing is lost.
+- The first sign-in on a device uploads its local practice into the account.
+  Signing out keeps practice on the device (optionally removable).
+- Deleting the account removes the cloud copy and the sign-in account.
+
+Firestore layout: `users/{uid}` (prefs) and `users/{uid}/sessions/{syncId}`.
+`firestore.rules` restricts each user to their own data.
+
+**Setup on a new machine.** `lib/firebase_options.dart`,
+`android/app/google-services.json` and `firebase.json` are gitignored, so run:
+
+```bash
+flutterfire configure --project=just-echo --platforms=android,ios,macos,web,windows
+firebase deploy --only firestore:rules
+```
+
+and add `"firestore": {"rules": "firestore.rules"}` to `firebase.json`.
+
+**Before release:**
+- Turn on Email/Password and Google in Firebase console > Authentication > Sign-in method.
+- Android Google sign-in needs each signing key's SHA-1/SHA-256 registered
+  (`firebase apps:android:sha:create <appId> <sha>`); the debug key of the
+  development PC is registered, release and Play signing keys are not.
+- macOS needs the Keychain Sharing capability (with your Apple team) for
+  Firebase Auth.
+- Web: add your production domain under Authentication > Settings >
+  Authorized domains.
+
+**Testing against the emulators** (needs JDK 21+):
+
+```bash
+firebase emulators:start --only auth,firestore
+flutter test integration_test/cloud_sync_test.dart -d windows --dart-define=FIREBASE_EMULATOR=true --dart-define=FIREBASE_EMULATOR_HOST=127.0.0.1
+```
+
+Run the app against the emulators with the same `--dart-define` flags.
 
 ### Branding
 

@@ -13,6 +13,7 @@ class AppSettings {
     this.reminderMinute = 30,
     this.shadowAlong = false,
     this.smartTips = false,
+    this.prefsUpdatedAtMs = 0,
   });
 
   final Accent accent;
@@ -28,6 +29,14 @@ class AppSettings {
   /// Optional on-device LLM tips (not available in v1).
   final bool smartTips;
 
+  /// When the synced preferences (accent, theme, shadow along) last changed.
+  /// Reminders and onboarding are per-device and never synced.
+  final int prefsUpdatedAtMs;
+
+  /// Whether [other] differs in any preference that syncs across devices.
+  bool syncedPrefsDiffer(AppSettings other) =>
+      other.accent != accent || other.themeMode != themeMode || other.shadowAlong != shadowAlong;
+
   AppSettings copyWith({
     Accent? accent,
     AppThemeMode? themeMode,
@@ -37,6 +46,7 @@ class AppSettings {
     int? reminderMinute,
     bool? shadowAlong,
     bool? smartTips,
+    int? prefsUpdatedAtMs,
   }) => AppSettings(
     accent: accent ?? this.accent,
     themeMode: themeMode ?? this.themeMode,
@@ -46,6 +56,7 @@ class AppSettings {
     reminderMinute: reminderMinute ?? this.reminderMinute,
     shadowAlong: shadowAlong ?? this.shadowAlong,
     smartTips: smartTips ?? this.smartTips,
+    prefsUpdatedAtMs: prefsUpdatedAtMs ?? this.prefsUpdatedAtMs,
   );
 
   Map<String, dynamic> toJson() => {
@@ -57,6 +68,7 @@ class AppSettings {
     'rm': reminderMinute,
     'shadowAlong': shadowAlong,
     'smartTips': smartTips,
+    'prefsAt': prefsUpdatedAtMs,
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -71,6 +83,7 @@ class AppSettings {
     reminderMinute: j['rm'] as int? ?? 30,
     shadowAlong: j['shadowAlong'] as bool? ?? false,
     smartTips: j['smartTips'] as bool? ?? false,
+    prefsUpdatedAtMs: (j['prefsAt'] as num?)?.toInt() ?? 0,
   );
 
   @override
@@ -83,7 +96,8 @@ class AppSettings {
       other.reminderHour == reminderHour &&
       other.reminderMinute == reminderMinute &&
       other.shadowAlong == shadowAlong &&
-      other.smartTips == smartTips;
+      other.smartTips == smartTips &&
+      other.prefsUpdatedAtMs == prefsUpdatedAtMs;
 
   @override
   int get hashCode => Object.hash(
@@ -95,5 +109,6 @@ class AppSettings {
     reminderMinute,
     shadowAlong,
     smartTips,
+    prefsUpdatedAtMs,
   );
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'analysis.dart';
@@ -23,10 +24,12 @@ enum PracticeMode {
 
 /// One completed recording plus its analysis.
 class PracticeSession {
-  const PracticeSession({
+  PracticeSession({
     this.id,
+    String? syncId,
     required this.mode,
     required this.createdAt,
+    DateTime? updatedAt,
     required this.durationMs,
     required this.title,
     required this.accent,
@@ -37,10 +40,17 @@ class PracticeSession {
     this.levels = const [],
     this.levelIntervalMs = 100,
     this.analysis,
-  });
+  }) : syncId = syncId ?? newSyncId(),
+       updatedAt = updatedAt ?? createdAt;
 
-  /// Database id; null until saved.
+  /// Local database id; null until saved. Differs between devices.
   final int? id;
+
+  /// Stable id shared by every device that has this session (cloud sync).
+  final String syncId;
+
+  /// Last change, for last-write-wins sync.
+  final DateTime updatedAt;
   final PracticeMode mode;
   final DateTime createdAt;
   final int durationMs;
@@ -70,11 +80,14 @@ class PracticeSession {
     int? id,
     String? audioRef,
     SpeechAnalysis? analysis,
+    DateTime? updatedAt,
     bool clearAudio = false,
   }) => PracticeSession(
     id: id ?? this.id,
+    syncId: syncId,
     mode: mode,
     createdAt: createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
     durationMs: durationMs,
     title: title,
     accent: accent,
@@ -99,8 +112,10 @@ class PracticeSession {
 
   static PracticeSession fromColumns({
     required int? id,
+    String? syncId,
     required String mode,
     required int createdAtMs,
+    int? updatedAtMs,
     required int durationMs,
     required String title,
     String? refId,
@@ -111,11 +126,13 @@ class PracticeSession {
     final analysisJson = p['analysis'];
     return PracticeSession(
       id: id,
+      syncId: syncId,
       mode: PracticeMode.values.firstWhere(
         (m) => m.name == mode,
         orElse: () => PracticeMode.journal,
       ),
       createdAt: DateTime.fromMillisecondsSinceEpoch(createdAtMs),
+      updatedAt: updatedAtMs == null ? null : DateTime.fromMillisecondsSinceEpoch(updatedAtMs),
       durationMs: durationMs,
       title: title,
       accent: p['accent'] == 'uk' ? Accent.uk : Accent.us,
@@ -145,3 +162,15 @@ class PracticeSession {
     return [for (final b in base64Decode(encoded)) b / 255];
   }
 }
+
+final Random _rng = Random.secure();
+
+/// A random 20-character id (like Firestore's auto ids): safe in URLs,
+/// document paths and SQL literals.
+String newSyncId() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  return String.fromCharCodes(List.generate(20, (_) => chars.codeUnitAt(_rng.nextInt(chars.length))));
+}
+
+/// True for ids that [newSyncId] (or Firestore) could produce.
+bool isValidSyncId(String id) => RegExp(r'^[A-Za-z0-9_-]{1,64}$').hasMatch(id);

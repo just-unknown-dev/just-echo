@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Just Echo: each signed-in user can only read and write their own data.
+//   users/{uid}                      profile + synced settings
+//   users/{uid}/sessions/{syncId}    practice sessions (no audio)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /sessions/{sessionId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.updatedAt is int
+          && request.resource.data.deleted is bool
+          // Sync pages through changes by this server-set time.
+          && request.resource.data.serverAt == request.time
+          && (!('payload' in request.resource.data)
+              || request.resource.data.payload.size() < 900000);
+      }
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
