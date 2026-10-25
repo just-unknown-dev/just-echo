@@ -19,7 +19,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'How the internet works',
     category: 'Technology',
     difficulty: Difficulty.medium,
-    analogyHint: 'Think of a postal system that delivers billions of tiny letters every second.',
+    analogyHint: 'Think of dabbawalas sorting thousands of tiffins by a code on the lid, so each one reaches the right desk, even by different trains.',
     jargon: ['packets', 'protocol', 'router', 'IP address', 'bandwidth'],
   ),
   Eli5Topic(
@@ -27,16 +27,15 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Cloud computing',
     category: 'Technology',
     difficulty: Difficulty.easy,
-    analogyHint:
-        'Imagine renting a storage unit instead of building a bigger house.',
-    jargon: ['servers', 'data center', 'virtualization', 'scalability'],
+    analogyHint: 'Imagine booking a wedding hall for the big day instead of building a bigger house for all the guests.',
+    jargon: ['servers', 'data centre', 'virtual machines', 'scalability'],
   ),
   Eli5Topic(
     id: 'e5-03',
     title: 'APIs',
     category: 'Technology',
     difficulty: Difficulty.medium,
-    analogyHint: 'Picture a waiter taking your order to the kitchen and bringing back your food.',
+    analogyHint: 'Picture a waiter at a busy dosa restaurant taking your order to the kitchen and bringing back your food.',
     jargon: ['endpoint', 'request', 'response', 'integration', 'JSON'],
   ),
   Eli5Topic(
@@ -44,7 +43,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Artificial intelligence',
     category: 'Technology',
     difficulty: Difficulty.medium,
-    analogyHint: 'Think of a child learning to recognize dogs after seeing lots of pictures of dogs.',
+    analogyHint: 'Think of a child learning to spot a ripe mango after seeing hundreds of mangoes at the fruit stall.',
     jargon: [
       'model',
       'training data',
@@ -58,8 +57,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Encryption',
     category: 'Technology',
     difficulty: Difficulty.medium,
-    analogyHint:
-        'Imagine a secret code only you and your best friend know how to read.',
+    analogyHint: 'Imagine passing a note around the classroom in a secret code that only you and your best friend can read.',
     jargon: ['cipher', 'public key', 'private key', 'decryption'],
   ),
   Eli5Topic(
@@ -67,8 +65,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Wi-Fi',
     category: 'Technology',
     difficulty: Difficulty.easy,
-    analogyHint:
-        'Think of a radio station that only your devices are tuned in to.',
+    analogyHint: 'Think of an FM radio station that only the phones and laptops in your home are tuned in to.',
     jargon: ['router', 'signal strength', 'frequency', 'network'],
   ),
   Eli5Topic(
@@ -76,7 +73,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Website cookies',
     category: 'Technology',
     difficulty: Difficulty.easy,
-    analogyHint: 'Picture a coffee shop that remembers your usual order by giving you a loyalty card.',
+    analogyHint: 'Picture the chai stall near your office remembering your usual order: less sugar, extra ginger.',
     jargon: ['browser', 'session', 'tracking', 'third-party'],
   ),
   Eli5Topic(
@@ -84,15 +81,15 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Blockchain',
     category: 'Technology',
     difficulty: Difficulty.hard,
-    analogyHint: 'Imagine a notebook that everyone in class has a copy of, so nobody can secretly change a page.',
-    jargon: ['ledger', 'decentralized', 'consensus', 'hash', 'node'],
+    analogyHint: 'Imagine every family in a housing society keeping a copy of the same accounts register, so nobody can quietly change an entry.',
+    jargon: ['ledger', 'decentralised', 'consensus', 'hash', 'node'],
   ),
   Eli5Topic(
     id: 'e5-09',
     title: 'GPS',
     category: 'Technology',
     difficulty: Difficulty.medium,
-    analogyHint: 'Think of figuring out where you are by hearing how far away three friends are calling from.',
+    analogyHint: 'Think of working out where you are at a crowded mela by hearing how far away three friends are calling from.',
     jargon: ['satellite', 'triangulation', 'coordinates', 'signal'],
   ),
   Eli5Topic(
@@ -100,7 +97,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Computer memory vs storage',
     category: 'Technology',
     difficulty: Difficulty.medium,
-    analogyHint: 'Picture the difference between your desk, where you work, and your bookshelf, where things are kept.',
+    analogyHint: 'Picture the difference between the kitchen counter, where you chop and cook, and the steel dabbas in the cupboard, where things are kept.',
     jargon: ['RAM', 'hard drive', 'gigabytes', 'volatile'],
   ),
   Eli5Topic(
@@ -108,15 +105,15 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Open-source software',
     category: 'Technology',
     difficulty: Difficulty.easy,
-    analogyHint: 'Imagine a recipe that anyone can read, cook, and improve, then share back.',
-    jargon: ['source code', 'repository', 'license', 'contributors'],
+    analogyHint: 'Imagine a family sambar recipe that anyone can read, cook and improve, then share back.',
+    jargon: ['source code', 'repository', 'licence', 'contributors'],
   ),
   Eli5Topic(
     id: 'e5-12',
     title: 'Search engines',
     category: 'Technology',
     difficulty: Difficulty.medium,
-    analogyHint: 'Think of a librarian who has read every book and can point to the right page in a second.',
+    analogyHint: 'Think of a kirana shopkeeper who knows every item on every shelf and can hand you the right one in a second.',
     jargon: ['crawler', 'index', 'ranking', 'algorithm', 'keywords'],
   ),
 
@@ -128,8 +125,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Photosynthesis',
     category: 'Science',
     difficulty: Difficulty.easy,
-    analogyHint:
-        'Picture a leaf as a tiny kitchen that cooks food using sunlight.',
+    analogyHint: 'Picture each leaf of a neem tree as a tiny kitchen that cooks food using sunlight, water and air.',
     jargon: ['chlorophyll', 'glucose', 'carbon dioxide', 'chloroplast'],
   ),
   Eli5Topic(
@@ -137,7 +133,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Gravity',
     category: 'Science',
     difficulty: Difficulty.easy,
-    analogyHint: 'Think of a heavy ball on a trampoline making everything roll toward it.',
+    analogyHint: 'Think of a heavy ball placed on a tightly stretched bedsheet, making marbles roll towards it.',
     jargon: ['mass', 'force', 'acceleration', 'spacetime'],
   ),
   Eli5Topic(
@@ -145,7 +141,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Vaccines',
     category: 'Science',
     difficulty: Difficulty.medium,
-    analogyHint: 'Imagine showing a guard dog a photo of a burglar before the burglar ever shows up.',
+    analogyHint: 'Imagine showing the building watchman a photo of a thief before the thief ever shows up at the gate.',
     jargon: ['antibodies', 'antigen', 'immune response', 'pathogen'],
   ),
   Eli5Topic(
@@ -153,7 +149,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'The water cycle',
     category: 'Science',
     difficulty: Difficulty.easy,
-    analogyHint: 'Think of a pot of soup with a lid: steam rises, drips back down, and starts again.',
+    analogyHint: 'Think of a covered pot of dal on the stove: steam rises, gathers on the lid and drips back down, like monsoon clouds on a tiny scale.',
     jargon: ['evaporation', 'condensation', 'precipitation', 'runoff'],
   ),
   Eli5Topic(
@@ -161,7 +157,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'DNA',
     category: 'Science',
     difficulty: Difficulty.medium,
-    analogyHint: 'Picture an instruction manual for building you, written in a four-letter alphabet.',
+    analogyHint: 'Picture a family recipe book for building you, written in an alphabet of just four letters.',
     jargon: ['genes', 'chromosomes', 'nucleotides', 'genome'],
   ),
   Eli5Topic(
@@ -177,8 +173,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Climate change',
     category: 'Science',
     difficulty: Difficulty.medium,
-    analogyHint:
-        'Think of the Earth wearing a blanket that keeps getting thicker.',
+    analogyHint: 'Think of the Earth wrapped in a quilt that keeps getting thicker, even in the middle of May.',
     jargon: ['greenhouse gases', 'emissions', 'carbon', 'fossil fuels'],
   ),
   Eli5Topic(
@@ -186,7 +181,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Why the sky is blue',
     category: 'Science',
     difficulty: Difficulty.medium,
-    analogyHint: 'Picture sunlight as a bag of colored balls, and the air bouncing the blue ones around the most.',
+    analogyHint: 'Picture sunlight as a bag of coloured marbles, and the air bouncing the blue ones around the most.',
     jargon: ['wavelength', 'scattering', 'spectrum', 'atmosphere'],
   ),
   Eli5Topic(
@@ -194,7 +189,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Electricity',
     category: 'Science',
     difficulty: Difficulty.easy,
-    analogyHint: 'Think of water flowing through pipes, pushing a little wheel as it goes.',
+    analogyHint: 'Think of water flowing down from the overhead tank through pipes, turning a little wheel as it goes.',
     jargon: ['current', 'voltage', 'electrons', 'circuit'],
   ),
   Eli5Topic(
@@ -202,7 +197,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Evolution',
     category: 'Science',
     difficulty: Difficulty.medium,
-    analogyHint: 'Imagine a game where the players best suited to the board keep getting another turn.',
+    analogyHint: 'Imagine a game of carrom where the players whose style best suits the board keep getting another turn.',
     jargon: ['natural selection', 'mutation', 'species', 'adaptation'],
   ),
   Eli5Topic(
@@ -210,8 +205,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'The immune system',
     category: 'Science',
     difficulty: Difficulty.medium,
-    analogyHint:
-        'Picture an army of tiny security guards patrolling your body.',
+    analogyHint: 'Picture a team of tiny night watchmen doing rounds of your body, blowing the whistle when they spot an intruder.',
     jargon: ['white blood cells', 'antibodies', 'pathogens', 'inflammation'],
   ),
   Eli5Topic(
@@ -219,8 +213,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Why we have seasons',
     category: 'Science',
     difficulty: Difficulty.easy,
-    analogyHint:
-        'Think of tilting your face toward a campfire and then away from it.',
+    analogyHint: 'Think of tilting your face towards a bonfire on a winter night and then away from it.',
     jargon: ['axis', 'tilt', 'orbit', 'hemisphere'],
   ),
 
@@ -232,31 +225,31 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Inflation',
     category: 'Money & Business',
     difficulty: Difficulty.easy,
-    analogyHint: 'Imagine your allowance buying fewer candies every year, even though it is the same amount.',
-    jargon: ['purchasing power', 'consumer price index', 'monetary policy'],
+    analogyHint: 'Imagine your pocket money buying fewer samosas every year, even though it is the same number of rupees.',
+    jargon: ['purchasing power', 'price index', 'CPI', 'monetary policy'],
   ),
   Eli5Topic(
     id: 'e5-26',
     title: 'Interest rates',
     category: 'Money & Business',
     difficulty: Difficulty.medium,
-    analogyHint: 'Think of interest as a rental fee for borrowing someone else\'s money.',
-    jargon: ['principal', 'APR', 'central bank', 'borrowing costs'],
+    analogyHint: 'Think of interest as rent for borrowing money, the way you pay rent every month for a flat you do not own.',
+    jargon: ['principal', 'repo rate', 'central bank', 'EMI'],
   ),
   Eli5Topic(
     id: 'e5-27',
-    title: 'A stock market index',
+    title: 'Stock indices like Sensex and Nifty',
     category: 'Money & Business',
     difficulty: Difficulty.medium,
-    analogyHint: 'Picture a class average that tells you how the whole class did on a test.',
-    jargon: ['equities', 'market cap', 'benchmark', 'weighting'],
+    analogyHint: 'Picture the run rate in a cricket match: one number that shows how the whole team is doing, not just one batter.',
+    jargon: ['equities', 'market cap', 'benchmark', 'weightage', 'free float'],
   ),
   Eli5Topic(
     id: 'e5-28',
     title: 'Compound interest',
     category: 'Money & Business',
     difficulty: Difficulty.easy,
-    analogyHint: 'Imagine a snowball rolling downhill, picking up more snow the bigger it gets.',
+    analogyHint: 'Imagine planting the seeds from your mango tree every year, so the orchard grows faster each season.',
     jargon: ['principal', 'yield', 'compounding period', 'returns'],
   ),
   Eli5Topic(
@@ -264,10 +257,10 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Credit scores',
     category: 'Money & Business',
     difficulty: Difficulty.medium,
-    analogyHint: 'Think of a report card that shows how well you keep your promises to pay people back.',
+    analogyHint: 'Think of the kirana shopkeeper who lets you buy on credit because you always clear your account on time, turned into a number.',
     jargon: [
-      'credit utilization',
-      'payment history',
+      'credit utilisation',
+      'repayment history',
       'lender',
       'credit bureau',
     ],
@@ -277,31 +270,37 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Supply and demand',
     category: 'Money & Business',
     difficulty: Difficulty.easy,
-    analogyHint: 'Picture the last cookie on the plate when everyone wants it.',
+    analogyHint: 'Picture tomato prices shooting up when heavy rain spoils the crop but every kitchen still needs tomatoes.',
     jargon: ['equilibrium', 'scarcity', 'elasticity', 'market price'],
   ),
   Eli5Topic(
     id: 'e5-31',
-    title: 'How taxes work',
+    title: 'How GST works',
     category: 'Money & Business',
     difficulty: Difficulty.medium,
-    analogyHint: 'Think of everyone chipping in to a shared pot that pays for roads, schools, and parks.',
-    jargon: ['tax bracket', 'deductions', 'revenue', 'fiscal policy'],
+    analogyHint: 'Picture a kurta travelling from cotton farm to weaver to shop, with a small share of the value added at each step going into a shared pot for roads, schools and hospitals.',
+    jargon: [
+      'input credit',
+      'tax slab',
+      'indirect tax',
+      'invoice',
+      'compliance',
+    ],
   ),
   Eli5Topic(
     id: 'e5-32',
     title: 'Insurance',
     category: 'Money & Business',
     difficulty: Difficulty.easy,
-    analogyHint: 'Imagine a group of friends each putting a little money in a jar in case one of them breaks a bike.',
-    jargon: ['premium', 'deductible', 'policy', 'risk pool'],
+    analogyHint: 'Imagine every family in a housing society putting a little money into a common fund in case one flat gets flooded in the monsoon.',
+    jargon: ['premium', 'sum insured', 'deductible', 'risk pool'],
   ),
   Eli5Topic(
     id: 'e5-33',
     title: 'Venture capital',
     category: 'Money & Business',
     difficulty: Difficulty.hard,
-    analogyHint: 'Think of someone paying for your lemonade stand in exchange for a share of every cup you sell later.',
+    analogyHint: 'Think of an aunt paying to set up your new chai stall in exchange for a share of every cup you sell later.',
     jargon: ['equity', 'valuation', 'funding round', 'portfolio'],
   ),
   Eli5Topic(
@@ -309,23 +308,29 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Recessions',
     category: 'Money & Business',
     difficulty: Difficulty.medium,
-    analogyHint: 'Picture a town where people get nervous, spend less, and shops start closing early.',
+    analogyHint: 'Picture a busy market where people suddenly get nervous and spend less, so shopkeepers order less stock and hire fewer helpers.',
     jargon: ['GDP', 'contraction', 'unemployment rate', 'business cycle'],
   ),
   Eli5Topic(
     id: 'e5-35',
-    title: 'Cryptocurrency',
+    title: 'How UPI payments work',
     category: 'Money & Business',
     difficulty: Difficulty.hard,
-    analogyHint: 'Imagine arcade tokens that work in every arcade, tracked by a notebook everyone shares.',
-    jargon: ['blockchain', 'wallet', 'mining', 'decentralized', 'token'],
+    analogyHint: 'Imagine every bank agreeing to speak one common language, so money can hop from your phone to a vegetable seller\'s QR code in seconds.',
+    jargon: [
+      'interoperability',
+      'payment rails',
+      'settlement',
+      'VPA',
+      'authentication',
+    ],
   ),
   Eli5Topic(
     id: 'e5-36',
     title: 'Profit margins',
     category: 'Money & Business',
     difficulty: Difficulty.medium,
-    analogyHint: 'Think of how many cents from each dollar of lemonade you get to keep after buying lemons and cups.',
+    analogyHint: 'Think of how many paise from each rupee of chai the stall owner keeps after paying for milk, tea leaves, sugar and cups.',
     jargon: ['revenue', 'gross margin', 'operating costs', 'net income'],
   ),
 
@@ -337,7 +342,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'How a refrigerator works',
     category: 'Everyday life',
     difficulty: Difficulty.medium,
-    analogyHint: 'Think of how you feel cool when water dries off your skin after swimming.',
+    analogyHint: 'Think of how a clay matka keeps water cool in summer as a little water seeps out and dries off its surface.',
     jargon: ['refrigerant', 'compressor', 'evaporation', 'heat exchange'],
   ),
   Eli5Topic(
@@ -345,7 +350,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Why we sleep',
     category: 'Everyday life',
     difficulty: Difficulty.easy,
-    analogyHint: 'Picture your brain as a busy city that needs a night crew to clean the streets.',
+    analogyHint: 'Picture your brain as a busy market that needs a night crew to sweep the lanes after the shops close.',
     jargon: [
       'circadian rhythm',
       'REM sleep',
@@ -358,7 +363,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'How recycling works',
     category: 'Everyday life',
     difficulty: Difficulty.easy,
-    analogyHint: 'Imagine melting old crayons down to make brand-new ones.',
+    analogyHint: 'Imagine the old newspapers you sell to the kabadiwala being soaked, mashed and pressed into brand-new paper.',
     jargon: [
       'sorting facility',
       'contamination',
@@ -371,26 +376,24 @@ const List<Eli5Topic> eli5Topics = [
     title: 'How a microwave heats food',
     category: 'Everyday life',
     difficulty: Difficulty.medium,
-    analogyHint:
-        'Think of rubbing your hands together really fast to warm them up.',
+    analogyHint: 'Think of rubbing your hands together really fast on a cold winter morning to warm them up.',
     jargon: ['electromagnetic waves', 'molecules', 'frequency', 'magnetron'],
   ),
   Eli5Topic(
     id: 'e5-41',
-    title: 'Why bread rises',
+    title: 'Why dosa batter rises',
     category: 'Everyday life',
     difficulty: Difficulty.easy,
-    analogyHint: 'Picture tiny creatures in the dough breathing out bubbles that puff it up like a balloon.',
-    jargon: ['yeast', 'fermentation', 'gluten', 'carbon dioxide'],
+    analogyHint: 'Picture tiny living helpers in the batter feasting overnight and breathing out bubbles that puff it up like a balloon.',
+    jargon: ['fermentation', 'microbes', 'lactic acid', 'carbon dioxide'],
   ),
   Eli5Topic(
     id: 'e5-42',
-    title: 'How airplanes stay up',
+    title: 'How aeroplanes stay up',
     category: 'Everyday life',
     difficulty: Difficulty.medium,
-    analogyHint:
-        'Think of holding your hand out of a car window and feeling it lift.',
-    jargon: ['lift', 'airfoil', 'thrust', 'drag', 'air pressure'],
+    analogyHint: 'Think of holding your flat hand out of a moving bus window and feeling it lift.',
+    jargon: ['lift', 'aerofoil', 'thrust', 'drag', 'air pressure'],
   ),
   Eli5Topic(
     id: 'e5-43',
@@ -405,7 +408,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'How soap cleans',
     category: 'Everyday life',
     difficulty: Difficulty.medium,
-    analogyHint: 'Picture tiny helpers with one hand that grabs grease and another that holds on to water.',
+    analogyHint: 'Picture tiny helpers with one hand that grabs the oil from your fingers after a meal and another that holds on to water.',
     jargon: ['molecules', 'surfactant', 'hydrophobic', 'emulsify'],
   ),
   Eli5Topic(
@@ -413,7 +416,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Time zones',
     category: 'Everyday life',
     difficulty: Difficulty.easy,
-    analogyHint: 'Think of a flashlight shining on a spinning ball: only part of it is lit at a time.',
+    analogyHint: 'Think of a torch shining on a spinning ball: only part of it is lit at a time, which is why sunrise in India comes hours before London.',
     jargon: ['UTC', 'longitude', 'meridian', 'offset'],
   ),
   Eli5Topic(
@@ -421,23 +424,23 @@ const List<Eli5Topic> eli5Topics = [
     title: 'How elections work',
     category: 'Everyday life',
     difficulty: Difficulty.medium,
-    analogyHint: 'Imagine your class voting on which game to play at recess.',
-    jargon: ['ballot', 'constituency', 'majority', 'electoral system'],
+    analogyHint: 'Imagine your class choosing a class monitor by secret ballot, with each student getting one vote.',
+    jargon: ['ballot', 'constituency', 'majority', 'electoral roll'],
   ),
   Eli5Topic(
     id: 'e5-47',
     title: 'How a car engine works',
     category: 'Everyday life',
     difficulty: Difficulty.hard,
-    analogyHint: 'Picture lots of tiny, controlled pops that push pedals around really fast.',
+    analogyHint: 'Picture lots of tiny, controlled pops that push a bicycle\'s pedals round and round really fast.',
     jargon: ['combustion', 'pistons', 'crankshaft', 'cylinder', 'ignition'],
   ),
   Eli5Topic(
     id: 'e5-48',
-    title: 'Why leaves change color',
+    title: 'Why leaves change colour',
     category: 'Everyday life',
     difficulty: Difficulty.easy,
-    analogyHint: 'Think of a green coat of paint wearing off to show the yellow and orange underneath.',
+    analogyHint: 'Think of a green coat of paint wearing off to show the yellow and red underneath, like chinar leaves in autumn.',
     jargon: ['chlorophyll', 'pigments', 'carotenoids', 'deciduous'],
   ),
 
@@ -449,7 +452,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Agile sprints',
     category: 'Work concepts',
     difficulty: Difficulty.medium,
-    analogyHint: 'Imagine building a giant LEGO castle one tower at a time, checking with friends after each tower.',
+    analogyHint: 'Imagine planning a big family wedding one function at a time, checking with everyone after each one before planning the next.',
     jargon: ['backlog', 'iteration', 'scrum', 'velocity', 'stand-up'],
   ),
   Eli5Topic(
@@ -457,7 +460,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'KPIs',
     category: 'Work concepts',
     difficulty: Difficulty.easy,
-    analogyHint: 'Think of the scoreboard at a game that tells you if your team is winning.',
+    analogyHint: 'Think of the scoreboard at a cricket match that tells you the run rate and whether your team is on track to win.',
     jargon: ['metrics', 'benchmark', 'targets', 'dashboard'],
   ),
   Eli5Topic(
@@ -465,8 +468,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Return on investment',
     category: 'Work concepts',
     difficulty: Difficulty.medium,
-    analogyHint:
-        'Picture planting one seed and counting how many apples you get back.',
+    analogyHint: 'Picture planting one mango sapling and counting how many mangoes you get back over the years.',
     jargon: ['ROI', 'capital', 'margin', 'payback period'],
   ),
   Eli5Topic(
@@ -474,7 +476,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Technical debt',
     category: 'Work concepts',
     difficulty: Difficulty.hard,
-    analogyHint: 'Imagine stuffing toys under your bed to clean fast, knowing you will have to sort them later.',
+    analogyHint: 'Imagine shoving everything into a cupboard just before guests arrive, knowing you will have to sort it out later.',
     jargon: ['refactoring', 'legacy code', 'codebase', 'maintainability'],
   ),
   Eli5Topic(
@@ -482,7 +484,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'A/B testing',
     category: 'Work concepts',
     difficulty: Difficulty.medium,
-    analogyHint: 'Think of offering half your friends chocolate cookies and half oatmeal, then seeing which disappear first.',
+    analogyHint: 'Think of a chai stall serving half its customers ginger chai and half cardamom chai, then seeing which one people come back for.',
     jargon: [
       'variant',
       'control group',
@@ -495,7 +497,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Stakeholders',
     category: 'Work concepts',
     difficulty: Difficulty.easy,
-    analogyHint: 'Picture everyone who cares about how a school play turns out: actors, parents, teachers, and the audience.',
+    analogyHint: 'Picture everyone who cares how the school annual day turns out: students, parents, teachers and the chief guest.',
     jargon: ['alignment', 'buy-in', 'sponsors', 'deliverables'],
   ),
   Eli5Topic(
@@ -503,7 +505,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Product-market fit',
     category: 'Work concepts',
     difficulty: Difficulty.hard,
-    analogyHint: 'Imagine opening an ice-cream stand on the hottest day of the year right next to a beach.',
+    analogyHint: 'Imagine opening a sugarcane juice stall right outside a packed cricket stadium on the hottest day of May.',
     jargon: ['traction', 'retention', 'target segment', 'value proposition'],
   ),
   Eli5Topic(
@@ -511,7 +513,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Scope creep',
     category: 'Work concepts',
     difficulty: Difficulty.easy,
-    analogyHint: 'Think of agreeing to bake a cake and ending up planning the whole party.',
+    analogyHint: 'Think of agreeing to bring the sweets for a family function and ending up organising the whole thing.',
     jargon: ['requirements', 'deliverables', 'timeline', 'change request'],
   ),
   Eli5Topic(
@@ -519,7 +521,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'The sales funnel',
     category: 'Work concepts',
     difficulty: Difficulty.medium,
-    analogyHint: 'Picture lots of people walking past a shop, some looking in the window, and a few coming in to buy.',
+    analogyHint: 'Picture a crowded market lane where lots of people walk past a saree shop, some stop to look, and a few come in to buy.',
     jargon: ['leads', 'conversion', 'pipeline', 'prospects'],
   ),
   Eli5Topic(
@@ -527,7 +529,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'OKRs',
     category: 'Work concepts',
     difficulty: Difficulty.medium,
-    analogyHint: 'Think of picking a mountain to climb and marking the checkpoints that prove you are getting closer.',
+    analogyHint: 'Think of choosing a Himalayan trek and marking the campsites that prove you are getting closer to the top.',
     jargon: ['objectives', 'key results', 'alignment', 'quarterly cadence'],
   ),
   Eli5Topic(
@@ -535,7 +537,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Brand positioning',
     category: 'Work concepts',
     difficulty: Difficulty.hard,
-    analogyHint: 'Imagine how you would describe your favorite pizza place to a friend in one sentence.',
+    analogyHint: 'Imagine how you would describe your favourite street-food stall to a friend in one sentence.',
     jargon: [
       'differentiation',
       'target audience',
@@ -548,7 +550,7 @@ const List<Eli5Topic> eli5Topics = [
     title: 'Code reviews',
     category: 'Work concepts',
     difficulty: Difficulty.medium,
-    analogyHint: 'Picture a friend reading your essay before you hand it in, catching mistakes you missed.',
+    analogyHint: 'Picture a friend reading your assignment before you submit it, catching mistakes you missed.',
     jargon: ['pull request', 'merge', 'diff', 'approval'],
   ),
 ];

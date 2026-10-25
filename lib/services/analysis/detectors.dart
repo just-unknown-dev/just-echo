@@ -258,6 +258,14 @@ class SpeechDetectors {
     return (words: out, markers: markers);
   }
 
+  /// A jargon term as a spelling-folded key, word by word.
+  static String _termKey(String term) => normalizeWord(term).split(RegExp(r'\s+')).map(spellingKey).join(' ');
+
+  /// [jargonAlternatives] keyed by spelling-folded term.
+  static final Map<String, String> _jargonByKey = {
+    for (final t in jargonAlternatives.keys) _termKey(t): t,
+  };
+
   /// Jargon a beginner wouldn't know: listed business/tech terms, the
   /// topic's own jargon, and very long uncommon words.
   static ({List<TranscriptWord> words, List<SpeechMarker> markers, List<String> found})
@@ -265,20 +273,25 @@ class SpeechDetectors {
     final out = [...words];
     final markers = <SpeechMarker>[];
     final found = <String>[];
-    final topicTerms = {for (final t in topicJargon) normalizeWord(t)};
+    // Matched on spelling-folded keys ("data centre" = "data center"),
+    // reported in the list's own spelling.
+    final topicTerms = {for (final t in topicJargon) _termKey(t): normalizeWord(t)};
     final norm = [for (final w in words) normalizeWord(w.text)];
+    final keys = [for (final w in norm) spellingKey(w)];
+
+    String? listed(String key) => _jargonByKey[key] ?? topicTerms[key];
 
     for (var i = 0; i < norm.length; i++) {
       if (out[i].tag == WordTag.filler) continue;
       final w = norm[i];
-      final two = i + 1 < norm.length ? '$w ${norm[i + 1]}' : null;
+      final twoKey = i + 1 < keys.length ? '${keys[i]} ${keys[i + 1]}' : null;
       String? term;
       var len = 1;
-      if (two != null && (jargonAlternatives.containsKey(two) || topicTerms.contains(two))) {
-        term = two;
+      if (twoKey != null && listed(twoKey) != null) {
+        term = listed(twoKey);
         len = 2;
-      } else if (jargonAlternatives.containsKey(w) || topicTerms.contains(w)) {
-        term = w;
+      } else if (listed(keys[i]) != null) {
+        term = listed(keys[i]);
       } else if (w.length >= 9 &&
           syllableCount(w) >= 5 &&
           !commonLongWords.contains(w) &&

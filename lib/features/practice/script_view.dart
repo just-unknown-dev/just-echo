@@ -125,10 +125,18 @@ Future<void> showFocusWordSheet(BuildContext context, FocusWord f, Accent accent
                 f.stressFor(accent),
                 style: context.text.headlineSmall?.copyWith(color: context.colors.primary, letterSpacing: 1),
               ),
-              if (f.ukStress != null) ...[
+              for (final (other, stress) in f.otherStresses(accent)) ...[
                 const SizedBox(height: 4),
                 Text(
-                  accent == Accent.uk ? 'US: ${f.stress}' : 'UK: ${f.ukStress}',
+                  '${other.short}: $stress',
+                  style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                ),
+              ],
+              if (accent == Accent.india && f.inStress == null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Indian English follows the UK stress here. Most Indian speakers also sound the r '
+                  'that UK English drops, so it is fine to say it.',
                   style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
                 ),
               ],

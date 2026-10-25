@@ -3,7 +3,8 @@ import '../models/content.dart';
 /// Pacing & Rhythm Echo drills.
 ///
 /// Markup in [Drill.text]: ` / ` short pause, ` // ` long pause,
-/// `*word*` emphasis. Famous speeches are public-domain texts only.
+/// `*word*` emphasis. Famous speeches are public-domain texts only, quoted
+/// verbatim.
 const List<Drill> pacingDrills = [
   // ---------------------------------------------------------------------------
   // Famous speeches (public domain)
@@ -11,100 +12,103 @@ const List<Drill> pacingDrills = [
   Drill(
     id: 'pa-01',
     kind: DrillKind.pacing,
-    title: 'The Gettysburg Address',
+    title: 'Tryst with Destiny',
     category: 'Famous speeches',
     difficulty: Difficulty.medium,
-    source: 'Abraham Lincoln, 1863',
+    source: 'Jawaharlal Nehru, 1947',
     targetWpm: 110,
     focus:
-        'Slow and deliberate. Let each phrase finish before the next begins.',
+        'Solemn and unhurried; let the long pause before "At the stroke" land.',
     text:
-        'Four score and seven years ago / our fathers brought forth on this '
-        'continent, / a new nation, / conceived in *Liberty*, / and dedicated '
-        'to the proposition / that all men are created *equal*. // Now we are '
-        'engaged in a great civil *war*, / testing whether that nation, / or '
-        'any nation so conceived and so dedicated, / can long *endure*.',
+        'Long years ago / we made a tryst with *destiny*, / and now the time '
+        'comes / when we shall redeem our pledge, / not wholly or in full '
+        'measure, / but very *substantially*. // At the stroke of the '
+        '*midnight* hour, / when the world sleeps, / India will awake / to '
+        'life and *freedom*.',
   ),
   Drill(
     id: 'pa-02',
     kind: DrillKind.pacing,
-    title: 'Ask not',
+    title: 'Where the mind is without fear',
     category: 'Famous speeches',
     difficulty: Difficulty.easy,
-    source: 'John F. Kennedy, 1961',
-    targetWpm: 115,
-    focus: 'Land every long pause. The silence carries the message.',
+    source: 'Rabindranath Tagore, 1912',
+    targetWpm: 105,
+    focus: 'Start every "Where" fresh, with a full breath at each line end.',
     text:
-        'And so, / my fellow Americans: // ask not what your *country* can '
-        'do for you— / ask what *you* can do for your country. // My fellow '
-        'citizens of the world: / ask not what America will do for you, / but '
-        'what *together* we can do / for the *freedom* of man.',
+        'Where the mind is without *fear* / and the head is held high; // '
+        'Where knowledge is *free*; // Where the world has not been broken up '
+        'into fragments / by narrow domestic walls; // Where words come out '
+        'from the depth of *truth*; // Where tireless striving / stretches its '
+        'arms towards *perfection*;',
   ),
   Drill(
     id: 'pa-03',
     kind: DrillKind.pacing,
-    title: 'Fear itself',
+    title: 'A life of contradictions',
     category: 'Famous speeches',
     difficulty: Difficulty.hard,
-    source: 'Franklin D. Roosevelt, 1933',
+    source: 'B. R. Ambedkar, 1949',
     targetWpm: 110,
-    focus: 'Steady and calm. Give the list of three its own rhythm.',
+    focus:
+        'Measured and firm; balance each contrast, then slow for the question.',
     text:
-        'This great Nation will *endure* as it has endured, / will revive / '
-        'and will prosper. // So, first of all, / let me assert my firm belief '
-        '/ that the only thing we have to *fear* / is fear *itself*— / '
-        'nameless, / unreasoning, / unjustified terror / which paralyzes needed '
-        'efforts / to convert retreat into *advance*.',
+        'In politics we will have *equality* / and in social and economic '
+        'life / we will have *inequality*. // In politics we will be '
+        'recognizing the principle / of one man one vote / and one vote one '
+        'value. // In our social and economic life, / we shall, / by reason of '
+        'our social and economic structure, / continue to *deny* the principle '
+        '/ of one man one value. // How long shall we continue / to live this '
+        'life of *contradictions*?',
   ),
   Drill(
     id: 'pa-04',
     kind: DrillKind.pacing,
-    title: 'The man in the arena',
+    title: 'Sisters and Brothers of America',
     category: 'Famous speeches',
     difficulty: Difficulty.hard,
-    source: 'Theodore Roosevelt, 1910',
-    targetWpm: 125,
-    focus: 'Build momentum through the list, then slow down for the ending.',
+    source: 'Swami Vivekananda, 1893',
+    targetWpm: 120,
+    focus: 'Hold the pause after the greeting, then build through each thanks.',
     text:
-        'It is not the *critic* who counts; / not the man who points out how '
-        'the strong man stumbles, / or where the doer of deeds could have done '
-        'them better. // The credit belongs to the man who is actually in the '
-        '*arena*, / whose face is marred by dust and sweat and blood; / who '
-        'strives *valiantly*; / who errs, / who comes short again and again, / '
-        'because there is no effort without *error* and shortcoming.',
+        'Sisters and Brothers of *America*, // It fills my heart with joy '
+        '*unspeakable* / to rise in response to the warm and cordial welcome / '
+        'which you have given us. // I thank you in the name / of the most '
+        '*ancient* order of monks in the world; / I thank you in the name / of '
+        'the mother of religions; / and I thank you in the name / of '
+        '*millions* and millions of Hindu people / of all classes and sects.',
   ),
   Drill(
     id: 'pa-05',
     kind: DrillKind.pacing,
-    title: 'Give me liberty',
+    title: 'Every tear from every eye',
     category: 'Famous speeches',
     difficulty: Difficulty.medium,
-    source: 'Patrick Henry, 1775',
+    source: 'Jawaharlal Nehru, 1947',
     targetWpm: 105,
     focus:
-        'Lift your voice on the questions; drop it firmly on the final line.',
+        'Slow and heartfelt; give "so long" its own breath before the ending.',
     text:
-        'Is life so dear, / or peace so sweet, / as to be purchased at the '
-        'price of chains and slavery? // Forbid it, Almighty God! // I know '
-        'not what course others may take; / but as for me, / give me *liberty* '
-        '/ or give me *death*!',
+        'The ambition of the *greatest* man of our generation / has been to '
+        'wipe every *tear* from every eye. // That may be *beyond* us, / but '
+        'as long as there are tears and suffering, / so long / our work will '
+        'not be *over*.',
   ),
   Drill(
     id: 'pa-06',
     kind: DrillKind.pacing,
-    title: 'We, the whole people',
+    title: 'However good a Constitution',
     category: 'Famous speeches',
     difficulty: Difficulty.hard,
-    source: 'Susan B. Anthony, 1873',
-    targetWpm: 120,
-    focus: 'Contrast each "not" with the "but". Emphasis does the arguing.',
+    source: 'B. R. Ambedkar, 1949',
+    targetWpm: 115,
+    focus: 'Mirror the two halves so the swapped "good" and "bad" do the work.',
     text:
-        'It was *we*, the people; / not we, the white male citizens; / nor '
-        'yet we, the male citizens; / but we, the *whole* people, / who formed '
-        'the Union. // And we formed it, / not to give the blessings of '
-        'liberty, / but to *secure* them; / not to the half of ourselves and '
-        'the half of our posterity, / but to the whole people— / women as well '
-        'as *men*.',
+        'Because I feel, / however *good* a Constitution may be, / it is sure '
+        'to turn out *bad* / because those who are called to work it, / happen '
+        'to be a bad lot. // However *bad* a Constitution may be, / it may '
+        'turn out to be *good* / if those who are called to work it, / happen '
+        'to be a good lot.',
   ),
 
   // ---------------------------------------------------------------------------
@@ -119,11 +123,12 @@ const List<Drill> pacingDrills = [
     targetWpm: 150,
     focus: 'Slow down on the key numbers so they stick.',
     text:
-        'Quick update from the design team. / We wrapped up the *checkout* '
-        'redesign on Tuesday, / and early tests look *promising*. // '
-        'Conversion is up about *four* percent. / The one risk is the payment '
+        'Quick update from the Pune design team. / We wrapped up the '
+        '*checkout* redesign on Tuesday, / and early tests look *promising*. '
+        '// Conversion is up about *four* percent. / The one risk is the UPI '
         'integration, / which is running a few days behind. // We\'ll have a '
-        'clearer picture by *Friday*, / and I\'ll share it in the team channel.',
+        'clearer picture by *Friday*, / and I\'ll share it in the team '
+        'channel.',
   ),
   Drill(
     id: 'pa-08',
@@ -135,11 +140,11 @@ const List<Drill> pacingDrills = [
     focus:
         'Confident and unhurried. Pause after the problem before the solution.',
     text:
-        'So, / I help small restaurants stop *wasting* food. // Our app '
-        'tracks what\'s in the kitchen / and tells the chef what to cook '
-        '*first*. // Most of our customers cut their waste by about a *third* / '
-        'in the very first month. // If you know anyone running a kitchen, / '
-        'I\'d *love* an introduction.',
+        'So, / I help small restaurants and tiffin services stop *wasting* '
+        'food. // Our app tracks what\'s in the kitchen / and tells the cook '
+        'what to make *first*. // Most of our customers in Hyderabad / cut '
+        'their waste by about a *third* / in the very first month. // If you '
+        'know anyone running a kitchen, / I\'d *love* an introduction.',
   ),
   Drill(
     id: 'pa-09',
@@ -150,12 +155,12 @@ const List<Drill> pacingDrills = [
     targetWpm: 145,
     focus: 'Tell it like a story: beginning, middle, and a clear landing.',
     text:
-        'I started out in customer support, / which taught me how to '
-        '*listen*. // From there I moved into product, / where I spent four '
-        'years turning customer problems / into features people actually '
-        '*use*. // What I enjoy most is the moment / when a messy problem '
-        'becomes *simple*. // That\'s exactly the kind of work / I\'m hoping to '
-        'do *here*.',
+        'I started out in customer support / at a payments company in '
+        'Chennai, / which taught me how to *listen*. // From there I moved '
+        'into product, / where I spent four years turning customer problems / '
+        'into features people actually *use*. // What I enjoy most is the '
+        'moment / when a messy problem becomes *simple*. // That\'s exactly '
+        'the kind of work / I\'m hoping to do *here*.',
   ),
   Drill(
     id: 'pa-10',
@@ -166,11 +171,11 @@ const List<Drill> pacingDrills = [
     targetWpm: 145,
     focus: 'Use the pause before the punchline. Let the listener lean in.',
     text:
-        'Last summer, / I missed my train by about *ten* seconds. // I was '
-        'standing on the platform, / feeling sorry for myself, / when an older '
-        'man sat down next to me / and said, / *good*. // Now you get to see '
-        'the sunset. // He was *right*. / It\'s still the best sunset I\'ve '
-        'ever seen.',
+        'Last winter, / I missed my train at Howrah by about *ten* seconds. // '
+        'I was standing on the platform, / feeling sorry for myself, / when an '
+        'older gentleman sat down next to me, / handed me a cup of chai, / and '
+        'said, / *good*. // Now you get to see the sunset. // He was *right*. '
+        '/ It\'s still the best sunset I\'ve ever seen.',
   ),
   Drill(
     id: 'pa-11',
@@ -182,10 +187,10 @@ const List<Drill> pacingDrills = [
     focus: 'Warm and even. Slow down slightly on the suggestion.',
     text:
         'I want to start with what\'s *working*. // Your research was '
-        'thorough, / and the client noticed. // One thing to try next time: / '
-        'lead with the *recommendation*, / then show the data. // People '
-        'remember the first thing they hear. // You\'ve got the substance, / '
-        'now let\'s make sure it *lands*.',
+        'thorough, / and the client in Mumbai noticed. // One thing to try '
+        'next time: / lead with the *recommendation*, / then show the data. // '
+        'People remember the first thing they hear. // You\'ve got the '
+        'substance, / now let\'s make sure it *lands*.',
   ),
 
   // ---------------------------------------------------------------------------
@@ -201,11 +206,11 @@ const List<Drill> pacingDrills = [
     focus:
         'Pause after each question so the audience can answer in their heads.',
     text:
-        'Good morning, everyone. // Raise your hand if you\'ve ever sent an '
-        'email / and *immediately* wished you could take it back. // Keep it '
-        'up if it happened this *week*. // That\'s what we\'re here to talk '
-        'about today: / how to *slow* down, / just a little, / and say what we '
-        'actually *mean*.',
+        'Good morning, everyone. // Raise your hand if you\'ve ever sent a '
+        'message to the family group / and *immediately* wished you could '
+        'take it back. // Keep it up if it happened this *week*. // That\'s '
+        'what we\'re here to talk about today: / how to *slow* down, / just a '
+        'little, / and say what we actually *mean*.',
   ),
   Drill(
     id: 'pa-13',
@@ -216,8 +221,9 @@ const List<Drill> pacingDrills = [
     targetWpm: 130,
     focus: 'Slow down on the key numbers and pause before the big takeaway.',
     text:
-        'Let\'s look at the numbers. // In the first quarter, / revenue grew '
-        'by *twelve* percent, / while costs stayed *flat*. // That\'s our '
+        'Let\'s look at the numbers. // In the first quarter of this '
+        'financial year, / revenue grew by *twelve* percent, / to just over '
+        'forty crore rupees, / while costs stayed *flat*. // That\'s our '
         'strongest quarter in three years. // But here\'s the part I want you '
         'to remember: / *eighty* percent of that growth / came from customers '
         'who were already with us. // Keeping people happy / is our best '
@@ -234,8 +240,8 @@ const List<Drill> pacingDrills = [
     text:
         'That\'s a *fair* question, / and I\'m glad you asked it. // The '
         'short answer is / we don\'t know *yet*. // Here\'s what we do know: / '
-        'the pilot ran for six weeks, / with *two* hundred users, / and '
-        'satisfaction went up. // We\'ll have the full results next month, / '
-        'and I\'ll make sure you see them *first*.',
+        'the pilot ran for six weeks / in Jaipur and Lucknow, / with *two* '
+        'hundred shopkeepers, / and satisfaction went up. // We\'ll have the '
+        'full results next month, / and I\'ll make sure you see them *first*.',
   ),
 ];

@@ -53,7 +53,10 @@ class SpeechAnalyzer {
   Future<SpeechAnalysis> analyze(AnalysisInput input) async {
     final voice = VoiceActivityDetector.detect(input.levels, input.levelIntervalMs);
     final drill = input.drill;
-    final scriptTokens = drill == null ? const <ScriptToken>[] : ScriptMarkup.parse(drill.text);
+    // Read aloud paragraphs are plain prose: derive pause targets from punctuation.
+    final scriptTokens = drill == null
+        ? const <ScriptToken>[]
+        : ScriptMarkup.parse(drill.kind == DrillKind.reading ? ScriptMarkup.autoPauses(drill.text) : drill.text);
     final scriptWords = [for (final t in scriptTokens) t.text];
 
     var words = await transcriber.transcribe(TranscriptionRequest(
@@ -80,7 +83,7 @@ class SpeechAnalyzer {
     final mumbles = SpeechDetectors.mumbles(words);
     words = mumbles.words;
     // Shadowing reports unclear words through the script view instead.
-    if (!input.mode.isShadowing) markers.addAll(mumbles.markers);
+    if (!input.mode.isScripted) markers.addAll(mumbles.markers);
 
     final targetWpm = drill?.targetWpm ?? Scoring.defaultTargetWpm(input.mode);
     final rushed = SpeechDetectors.rushed(words, limitWpm: max(SpeechDetectors.rushedWpm, targetWpm + 45));
@@ -123,8 +126,9 @@ class SpeechAnalyzer {
       accuracy = ScriptAligner.accuracy(script);
       markers.addAll(_scriptMarkers(script, words));
 
-      if (drill.kind == DrillKind.pacing) {
-        final r = _pauseHits(scriptTokens, script, words, voice);
+      if (drill.kind == DrillKind.pacing || drill.kind == DrillKind.reading) {
+        // When reading aloud, only full stops count; comma pauses are optional.
+        final r = _pauseHits(scriptTokens, script, words, voice, sentenceEndsOnly: drill.kind == DrillKind.reading);
         pauseHits = r.$1;
         pauseTargets = r.$2;
       }
@@ -251,18 +255,22 @@ class SpeechAnalyzer {
     List<ScriptToken> tokens,
     List<ScriptWordResult> script,
     List<TranscriptWord> words,
-    VoiceActivity voice,
-  ) {
+    VoiceActivity voice, {
+    bool sentenceEndsOnly = false,
+  }) {
     var hits = 0, targets = 0;
     final byStart = {for (final w in words) w.startMs: w};
     // Skip the final token: stopping at the end is not a pause.
     for (var i = 0; i < tokens.length - 1 && i < script.length; i++) {
       if (tokens[i].pauseAfter == PauseMark.none) continue;
+      if (sentenceEndsOnly && tokens[i].pauseAfter != PauseMark.long) continue;
       targets++;
       final at = script[i].atMs;
       if (at == null) continue;
       final end = byStart[at]?.endMs ?? at;
-      final minGap = tokens[i].pauseAfter == PauseMark.long ? 450 : VoiceActivityDetector.mergeGapMs;
+      final minGap = sentenceEndsOnly
+          ? 300
+          : (tokens[i].pauseAfter == PauseMark.long ? 450 : VoiceActivityDetector.mergeGapMs);
       final hit = voice.gaps.any((g) =>
           g.durationMs >= minGap &&
           g.startMs >= end - 250 &&

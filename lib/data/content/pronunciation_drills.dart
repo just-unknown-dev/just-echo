@@ -1,7 +1,7 @@
 import '../models/content.dart';
 
-/// Pronunciation Echo drills: short sentences built around tricky words,
-/// word stress, and US/UK differences.
+/// Pronunciation Echo drills: short sentences set in everyday Indian life,
+/// built around tricky words, word stress, and US/UK differences.
 const List<Drill> pronunciationDrills = [
   // ---------------------------------------------------------------------------
   // Tricky words
@@ -13,8 +13,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Tricky words',
     difficulty: Difficulty.medium,
     text:
-        'Specifically, the statistics suggest that our February numbers '
-        'were particularly strong this year.',
+        'Specifically, the statistics suggest that our February wedding '
+        'bookings in Jaipur were particularly strong.',
     focus: 'Say every syllable; don\'t swallow the middle of long words.',
     targetWpm: 135,
     focusWords: [
@@ -49,8 +49,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Tricky words',
     difficulty: Difficulty.easy,
     text:
-        'I would probably go to the library on Wednesday, since it is '
-        'comfortable and quiet in the afternoon.',
+        'I would probably visit the college library on Wednesday, since it '
+        'stays comfortable and quiet during the monsoon.',
     focus: 'Everyday words people often shorten. Keep them clear.',
     targetWpm: 140,
     focusWords: [
@@ -77,8 +77,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Tricky words',
     difficulty: Difficulty.hard,
     text:
-        'The entrepreneur gave a thorough, genuinely detailed analysis of '
-        'an unusual phenomenon in the market.',
+        'The Surat entrepreneur gave a thorough, genuinely detailed analysis '
+        'of an unusual phenomenon in the textile market.',
     focus: 'Long words with stress in surprising places.',
     targetWpm: 130,
     focusWords: [
@@ -112,8 +112,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Tricky words',
     difficulty: Difficulty.medium,
     text:
-        'Clothes from the sixth batch arrived months late, so we asked the '
-        'supplier for a full refund.',
+        'Clothes from the sixth batch reached Joseph\'s shop in Kochi months '
+        'late, so he asked for a full refund.',
     focus: 'Consonant clusters. Finish every end sound.',
     targetWpm: 135,
     focusWords: [
@@ -130,12 +130,12 @@ const List<Drill> pronunciationDrills = [
   Drill(
     id: 'pr-05',
     kind: DrillKind.pronunciation,
-    title: 'US vs UK favorites',
+    title: 'US vs UK favourites',
     category: 'Tricky words',
     difficulty: Difficulty.medium,
     text:
-        'Either way, I will drop the vitamins at the laboratory before the '
-        'garage closes for the evening.',
+        'Either way, I will buy the vitamins from the chemist near the '
+        'laboratory before the scooter garage closes.',
     focus: 'Words that change between US and UK English. Pick your accent and commit.',
     targetWpm: 140,
     focusWords: [
@@ -176,8 +176,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Word stress',
     difficulty: Difficulty.easy,
     text:
-        'Please record the meeting, because I want an accurate record of '
-        'every decision we make today.',
+        'Please record the housing society meeting, because we want an '
+        'accurate record of every decision we make today.',
     focus: 'Same spelling, different stress: verbs stress the end, nouns the start.',
     targetWpm: 140,
     focusWords: [
@@ -202,8 +202,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Word stress',
     difficulty: Difficulty.medium,
     text:
-        'The photographer studied photography for years before taking this '
-        'one perfect photograph.',
+        'The photographer studied photography for years before taking one '
+        'perfect photograph of Kerala\'s backwaters.',
     focus: 'Watch the stress move as the word grows.',
     targetWpm: 135,
     focusWords: [
@@ -228,8 +228,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Word stress',
     difficulty: Difficulty.hard,
     text:
-        'Our new economic policy should make the economy more efficient, '
-        'and our chief economist agrees.',
+        'This economic plan should make the village economy more '
+        'efficient, and our chief economist in Mumbai agrees.',
     focus: 'One root, three stress patterns. Exaggerate the stressed beat.',
     targetWpm: 135,
     focusWords: [
@@ -254,8 +254,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Word stress',
     difficulty: Difficulty.hard,
     text:
-        'The new advertisement sparked controversy about how we process and '
-        'protect customer privacy.',
+        'The new cricket advertisement sparked controversy about how we '
+        'process and protect customer privacy.',
     focus: 'Classic US/UK stress splits. Choose one version and own it.',
     targetWpm: 135,
     focusWords: [
@@ -296,8 +296,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Workplace',
     difficulty: Difficulty.medium,
     text:
-        'Let\'s schedule a quick call to finalize the quarterly budget and '
-        'clarify the deliverables for next month.',
+        'Let\'s schedule a call with the Hyderabad team to finalise the '
+        'quarterly budget and clarify the deliverables before Diwali.',
     focus: 'Meeting vocabulary that should sound effortless.',
     targetWpm: 145,
     focusWords: [
@@ -328,8 +328,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Workplace',
     difficulty: Difficulty.medium,
     text:
-        'I\'d like to acknowledge the team\'s contribution and walk you '
-        'through the preliminary results.',
+        'I\'d like to acknowledge the Bengaluru team\'s contribution and walk '
+        'you through the preliminary survey results.',
     focus: 'Warm, clear delivery of formal words.',
     targetWpm: 140,
     focusWords: [
@@ -355,7 +355,7 @@ const List<Drill> pronunciationDrills = [
     difficulty: Difficulty.medium,
     text:
         'Our hypothesis is that the new strategy will significantly improve '
-        'customer retention this quarter.',
+        'customer retention during the festive season.',
     focus: 'Land the stressed syllable so each key word stands out.',
     targetWpm: 140,
     focusWords: [
@@ -380,8 +380,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Workplace',
     difficulty: Difficulty.medium,
     text:
-        'Please forward the mobile inquiry to the address listed at the '
-        'bottom of the email.',
+        'Please forward Mrs Banerjee\'s mobile inquiry to the Kolkata branch '
+        'address listed in the email.',
     focus: 'Everyday office words with US/UK differences.',
     targetWpm: 145,
     focusWords: [
@@ -417,7 +417,7 @@ const List<Drill> pronunciationDrills = [
     difficulty: Difficulty.medium,
     text:
         'I\'m particularly enthusiastic about this opportunity because it '
-        'combines analytics with creativity.',
+        'combines cricket analytics with creativity.',
     focus: 'Sound energetic without speeding up.',
     targetWpm: 140,
     focusWords: [
@@ -448,7 +448,8 @@ const List<Drill> pronunciationDrills = [
     difficulty: Difficulty.hard,
     text:
         'In my previous role, I was responsible for coordinating a '
-        'multidisciplinary team of eleven people across three offices.',
+        'multidisciplinary team of eleven people across Pune, Chennai '
+        'and Kolkata.',
     focus: 'Long words at a steady, confident pace.',
     targetWpm: 140,
     focusWords: [
@@ -478,8 +479,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Interviews',
     difficulty: Difficulty.easy,
     text:
-        'My greatest strength is staying calm under pressure and '
-        'communicating clearly with every stakeholder.',
+        'My greatest strength is staying calm under pressure, even in '
+        'placement season, and communicating clearly.',
     focus: 'Calm, clear, and finished: no trailing off at the end.',
     targetWpm: 140,
     focusWords: [
@@ -504,8 +505,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Interviews',
     difficulty: Difficulty.easy,
     text:
-        'I see this role as a natural next step, and I\'m eager to keep '
-        'learning and growing with the team.',
+        'After two years at an Ahmedabad startup, I see this role as a '
+        'natural next step, and I\'m eager to keep learning.',
     focus: 'Smooth, warm delivery. Let the words connect.',
     targetWpm: 145,
     focusWords: [
@@ -535,8 +536,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Th & R sounds',
     difficulty: Difficulty.medium,
     text:
-        'Three thousand thoughtful people thanked the theater for a '
-        'thoroughly thrilling Thursday.',
+        'Thirty thousand thoughtful fans thanked the team for a thoroughly '
+        'thrilling Thursday in Lucknow.',
     focus: 'Unvoiced "th": tongue lightly between the teeth, then blow.',
     targetWpm: 130,
     focusWords: [
@@ -571,8 +572,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Th & R sounds',
     difficulty: Difficulty.easy,
     text:
-        'The weather this month was rather smooth, although the other three '
-        'days were rough and windy.',
+        'The sea off Goa was rather smooth over Christmas, although the '
+        'weather turned rough for three days.',
     focus: 'Voiced "th": same tongue spot, but let your voice buzz.',
     targetWpm: 140,
     focusWords: [
@@ -599,8 +600,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Th & R sounds',
     difficulty: Difficulty.hard,
     text:
-        'Rory\'s rural railway ran right around the red river every '
-        'Friday morning.',
+        'The rural railway from Ranchi ran right around the rocky ridge '
+        'every Friday morning.',
     focus: 'Clear "r" sounds: curl the tongue back without touching the roof.',
     targetWpm: 130,
     focusWords: [
@@ -616,11 +617,11 @@ const List<Drill> pronunciationDrills = [
   Drill(
     id: 'pr-21',
     kind: DrillKind.pronunciation,
-    title: 'Larry and the library',
+    title: 'Lakshmi and the library',
     category: 'Th & R sounds',
     difficulty: Difficulty.medium,
     text:
-        'Larry really loves the library, but Laura rarely leaves the '
+        'Lakshmi really loves the library, but Rohan rarely leaves the '
         'reading room before lunch.',
     focus: 'R versus L: tongue tip up for L, pulled back for R.',
     targetWpm: 135,
@@ -655,8 +656,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Linking',
     difficulty: Difficulty.easy,
     text:
-        'What do you want to do about it? Let me know as soon as you can, '
-        'and we will sort it out together.',
+        'Meera\'s wedding caterer cancelled. What do you want to do about '
+        'it? Let me know as soon as you can; we will sort it out.',
     focus: 'Join the words so the sentence flows like one breath.',
     targetWpm: 150,
     focusWords: [
@@ -681,8 +682,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Linking',
     difficulty: Difficulty.easy,
     text:
-        'Pick it up and put it on the shelf over there, then turn off the '
-        'lights on your way out.',
+        'Pick it up and put it on the shelf by the tiffin boxes, then turn '
+        'off the ceiling fan as you leave.',
     focus: 'Final consonants slide into the next vowel.',
     targetWpm: 150,
     focusWords: [
@@ -703,8 +704,8 @@ const List<Drill> pronunciationDrills = [
     category: 'Linking',
     difficulty: Difficulty.medium,
     text:
-        'I would have asked her, but she had already left for the airport '
-        'at eight this morning.',
+        'I would have asked her, but Fatima had already left for the '
+        'airport at eight to fly home for Eid.',
     focus: 'Keep the end sounds while linking into the next word.',
     targetWpm: 145,
     focusWords: [

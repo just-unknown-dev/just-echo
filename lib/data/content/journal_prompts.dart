@@ -52,8 +52,7 @@ const List<JournalPrompt> journalPrompts = [
   JournalPrompt(
     id: 'jp-05',
     category: 'Reflection',
-    text:
-        'What does a really good day look like for you, from morning to night?',
+    text: 'What does a really good day look like for you, from morning chai to bedtime?',
     nudges: ['What is the best moment of that day?', 'How close was today?'],
   ),
   JournalPrompt(
@@ -79,7 +78,10 @@ const List<JournalPrompt> journalPrompts = [
     id: 'jp-09',
     category: 'Reflection',
     text: 'Describe a place where you always feel calm.',
-    nudges: ['What do you hear and smell there?', 'When did you last go?'],
+    nudges: [
+      'What do you hear and smell there?',
+      'Is it somewhere in your hometown?',
+    ],
   ),
   JournalPrompt(
     id: 'jp-10',
@@ -94,13 +96,13 @@ const List<JournalPrompt> journalPrompts = [
   JournalPrompt(
     id: 'jp-11',
     category: 'Storytelling',
-    text: 'Tell the story of the best meal you have ever had.',
+    text: 'Tell the story of the best meal you have ever had, whether at home, at a wedding or at a roadside stall.',
     nudges: ['Who were you with?', 'What made it so memorable?'],
   ),
   JournalPrompt(
     id: 'jp-12',
     category: 'Storytelling',
-    text: 'Describe a time you got completely lost, in a city or in life.',
+    text: 'Describe a time you got completely lost, in a new city or in life.',
     nudges: ['How did you find your way?', 'What did you notice while lost?'],
   ),
   JournalPrompt(
@@ -115,14 +117,13 @@ const List<JournalPrompt> journalPrompts = [
   JournalPrompt(
     id: 'jp-14',
     category: 'Storytelling',
-    text: 'Describe a trip that did not go to plan.',
+    text: 'Describe a trip or train journey that did not go to plan.',
     nudges: ['What went wrong first?', 'What was the unexpected good part?'],
   ),
   JournalPrompt(
     id: 'jp-15',
     category: 'Storytelling',
-    text:
-        'Tell a story from your childhood that your family still talks about.',
+    text: 'Tell a childhood story, perhaps from a festival or a family wedding, that your family still talks about.',
     nudges: ['Who tells it best?', 'How do you remember it differently?'],
   ),
   JournalPrompt(
@@ -134,7 +135,7 @@ const List<JournalPrompt> journalPrompts = [
   JournalPrompt(
     id: 'jp-17',
     category: 'Storytelling',
-    text: 'Tell the story of a stranger who made your day better.',
+    text: 'Tell the story of a stranger on a train, bus or street who made your day better.',
     nudges: ['What did they do?', 'Did you ever see them again?'],
   ),
   JournalPrompt(
@@ -152,7 +153,7 @@ const List<JournalPrompt> journalPrompts = [
   JournalPrompt(
     id: 'jp-20',
     category: 'Storytelling',
-    text: 'Describe your first day at a new job or school.',
+    text: 'Describe your first day at a new job, college or school.',
     nudges: ['What did you wear?', 'Who was the first person you talked to?'],
   ),
 
@@ -175,12 +176,12 @@ const List<JournalPrompt> journalPrompts = [
     id: 'jp-23',
     category: 'Opinion',
     text: 'What is a book, film, or show everyone should experience, and why?',
-    nudges: ['Who would enjoy it most?', 'What stayed with you afterward?'],
+    nudges: ['Who would enjoy it most?', 'What stayed with you afterwards?'],
   ),
   JournalPrompt(
     id: 'jp-24',
     category: 'Opinion',
-    text: 'Should people work four days a week instead of five?',
+    text: 'Should people work four days a week instead of five or six?',
     nudges: ['Who benefits most?', 'What could go wrong?'],
   ),
   JournalPrompt(
@@ -196,7 +197,10 @@ const List<JournalPrompt> journalPrompts = [
     id: 'jp-26',
     category: 'Opinion',
     text: 'Is technology making us more or less connected?',
-    nudges: ['Give an example from your own life.', 'What would you change?'],
+    nudges: [
+      'Give an example from your own life or your family group chat.',
+      'What would you change?',
+    ],
   ),
   JournalPrompt(
     id: 'jp-27',
@@ -210,13 +214,16 @@ const List<JournalPrompt> journalPrompts = [
   JournalPrompt(
     id: 'jp-28',
     category: 'Opinion',
-    text: 'City life or country life: which would you choose and why?',
-    nudges: ['What would you miss about the other?', 'Where did you grow up?'],
+    text: 'Big-city life or small-town life: which would you choose and why?',
+    nudges: [
+      'What would you miss about the other?',
+      'What do you miss about your hometown?',
+    ],
   ),
   JournalPrompt(
     id: 'jp-29',
     category: 'Opinion',
-    text: 'What is an underrated skill that more people should practice?',
+    text: 'What is an underrated skill that more people should practise?',
     nudges: ['How did you discover it?', 'How could someone start today?'],
   ),
   JournalPrompt(
@@ -239,7 +246,10 @@ const List<JournalPrompt> journalPrompts = [
     id: 'jp-32',
     category: 'Gratitude',
     text: 'What is a simple pleasure you enjoyed today?',
-    nudges: ['What made it special?', 'How could you have more of it?'],
+    nudges: [
+      'What made it special?',
+      'Was it as simple as a cup of chai or the first rain?',
+    ],
   ),
   JournalPrompt(
     id: 'jp-33',
@@ -269,13 +279,19 @@ const List<JournalPrompt> journalPrompts = [
     id: 'jp-36',
     category: 'Gratitude',
     text: 'What is a skill you have that you are thankful someone taught you?',
-    nudges: ['Who taught you?', 'How often do you use it?'],
+    nudges: [
+      'Was it a parent, a grandparent or a teacher?',
+      'How often do you use it?',
+    ],
   ),
   JournalPrompt(
     id: 'jp-37',
     category: 'Gratitude',
     text: 'Describe a song, smell, or taste that instantly makes you happy.',
-    nudges: ['What memory comes with it?', 'When did you first experience it?'],
+    nudges: [
+      'What memory comes with it?',
+      'Is it tied to a festival or a season, like the first monsoon rain?',
+    ],
   ),
   JournalPrompt(
     id: 'jp-38',
@@ -287,8 +303,8 @@ const List<JournalPrompt> journalPrompts = [
   JournalPrompt(
     id: 'jp-39',
     category: 'Gratitude',
-    text: 'Who makes your everyday life easier without being asked?',
-    nudges: ['What do they do?', 'How could you return the favor?'],
+    text: 'Who in your family or neighbourhood makes your everyday life easier without being asked?',
+    nudges: ['What do they do?', 'How could you return the favour?'],
   ),
   JournalPrompt(
     id: 'jp-40',
@@ -323,7 +339,10 @@ const List<JournalPrompt> journalPrompts = [
     category: 'Future',
     text:
         'If you could take a month off with no obligations, what would you do?',
-    nudges: ['Where would you go?', 'What would you hope to come back with?'],
+    nudges: [
+      'Where in India, or the world, would you go?',
+      'What would you hope to come back with?',
+    ],
   ),
   JournalPrompt(
     id: 'jp-45',
@@ -392,7 +411,7 @@ const List<JournalPrompt> journalPrompts = [
   JournalPrompt(
     id: 'jp-54',
     category: 'Work',
-    text: 'Practice answering: tell me about a challenge you overcame.',
+    text: 'Practise answering: tell me about a challenge you overcame.',
     nudges: [
       'What was at stake?',
       'What did you do, step by step?',
@@ -402,7 +421,7 @@ const List<JournalPrompt> journalPrompts = [
   JournalPrompt(
     id: 'jp-55',
     category: 'Work',
-    text: 'Describe the best team you have ever been part of.',
+    text: 'Describe the best team you have ever been part of, at work, in college or on a cricket field.',
     nudges: ['What made it work?', 'How did people disagree?'],
   ),
   JournalPrompt(
@@ -424,7 +443,7 @@ const List<JournalPrompt> journalPrompts = [
   JournalPrompt(
     id: 'jp-58',
     category: 'Work',
-    text: 'Explain what you do for a living to someone at a dinner party.',
+    text: 'Explain what you do for a living to a curious relative at a family function.',
     nudges: ['What is the most surprising part?', 'Why does it matter?'],
   ),
   JournalPrompt(

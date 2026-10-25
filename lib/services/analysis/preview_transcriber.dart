@@ -29,7 +29,7 @@ class PreviewTranscriber implements Transcriber {
   Future<List<TranscriptWord>> transcribe(TranscriptionRequest request) async {
     if (!request.voice.hasSpeech) return const [];
     final rnd = Random(request.seed);
-    final tokens = request.mode.isShadowing
+    final tokens = request.mode.isScripted
         ? _shadowingTokens(request, rnd)
         : _freeSpeechTokens(request, rnd);
     return _layout(tokens, request.voice);

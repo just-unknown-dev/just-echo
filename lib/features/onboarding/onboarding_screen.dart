@@ -16,7 +16,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pages = PageController();
   int _page = 0;
-  Accent _accent = Accent.us;
+  Accent _accent = Accent.india;
   bool _reminders = false;
   TimeOfDay _time = const TimeOfDay(hour: 8, minute: 30);
   bool _finishing = false;
@@ -189,13 +189,17 @@ class _SetupPage extends StatelessWidget {
         style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
       ),
       const SizedBox(height: 20),
-      for (final a in Accent.values)
+      for (final a in const [Accent.india, Accent.uk, Accent.us])
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: _ChoiceCard(
             selected: a == accent,
             title: a.label,
-            subtitle: a == Accent.us ? 'e.g. SKEJ-ool, DAT-uh' : 'e.g. SHED-yool, DAH-tuh',
+            subtitle: switch (a) {
+              Accent.india => 'e.g. SHED-yool, MOH-byle',
+              Accent.uk => 'e.g. SHED-yool, DAH-tuh',
+              Accent.us => 'e.g. SKEJ-ool, DAT-uh',
+            },
             onTap: () => onAccent(a),
           ),
         ),

@@ -44,6 +44,25 @@ class ScriptMarkup {
     return tokens;
   }
 
+  /// Adds pause marks to plain prose from its punctuation: a long pause
+  /// after each sentence, a short one after commas, semicolons, colons and
+  /// dashes. Used for Read aloud paragraphs.
+  static String autoPauses(String plain) {
+    final words = plain.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final out = <String>[];
+    for (var i = 0; i < words.length; i++) {
+      final w = words[i];
+      out.add(w);
+      if (i == words.length - 1) break;
+      if (RegExp(r'[.!?]["\u201D\u2019)\]]*$').hasMatch(w)) {
+        out.add('//');
+      } else if (RegExp(r'[,;:\u2014\u2013]["\u201D\u2019)\]]*$').hasMatch(w)) {
+        out.add('/');
+      }
+    }
+    return out.join(' ');
+  }
+
   /// Text with markup removed, for display or text-to-speech.
   static String plainText(String text) =>
       parse(text).map((t) => t.text).join(' ');

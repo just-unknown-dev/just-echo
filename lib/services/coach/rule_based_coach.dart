@@ -87,7 +87,7 @@ class RuleBasedCoach implements CoachEngine {
     }
 
     // Shadowing: words to drill.
-    if (input.mode.isShadowing && a.script.isNotEmpty) {
+    if (input.mode.isScripted && a.script.isNotEmpty) {
       final tip = _pronunciationTip(input);
       if (tip != null) improvements.add(tip);
     } else {
@@ -123,6 +123,21 @@ class RuleBasedCoach implements CoachEngine {
                 'try lifting your voice on the emphasised words too.'
             : 'The pause marks show where a strong speaker breathes. Hold a full beat '
                 'on each long pause so the line before it can sink in.',
+      ));
+    }
+
+    // Read aloud: did each sentence get a moment before the next?
+    if (input.mode == PracticeMode.reading && (m.pauseTargets ?? 0) > 0) {
+      final hits = m.pauseHits ?? 0;
+      final targets = m.pauseTargets!;
+      final good = hits / targets >= 0.6;
+      improvements.add(CoachTip(
+        kind: good ? TipKind.praise : TipKind.pace,
+        title: 'Rested at $hits of $targets full stops',
+        body: good
+            ? 'Nicely paced. Each sentence had room to land, which makes you easy to follow.'
+            : 'Running sentences together makes listeners work harder. Take a short breath at '
+                'each full stop, then start the next sentence fresh.',
       ));
     }
 
@@ -309,7 +324,9 @@ class RuleBasedCoach implements CoachEngine {
     final target = m.targetWpm ?? 140;
     final shadowing = input.mode.isShadowing;
     final focus = switch (input.mode) {
-      PracticeMode.pronunciation when (m.accuracy ?? 100) < 85 => 'Polish the tricky words.',
+      PracticeMode.pronunciation || PracticeMode.reading when (m.accuracy ?? 100) < 85 => 'Polish the tricky words.',
+      PracticeMode.reading when (m.pauseTargets ?? 0) > 0 && (m.pauseHits ?? 0) / m.pauseTargets! < 0.5 =>
+        'Let each full stop land.',
       PracticeMode.pacing when (m.pauseTargets ?? 0) > 0 && (m.pauseHits ?? 0) / m.pauseTargets! < 0.6 =>
         'Lean into the pauses.',
       _ when shadowing && m.paceScore < 50 =>

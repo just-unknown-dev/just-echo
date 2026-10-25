@@ -83,15 +83,21 @@ class SettingsScreen extends StatelessWidget {
                     ListTile(
                       leading: const Icon(Icons.public_rounded),
                       title: const Text('Target accent'),
-                      subtitle: const Text('Drill voice and stress hints'),
-                      trailing: SegmentedButton<Accent>(
-                        segments: const [
-                          ButtonSegment(value: Accent.us, label: Text('US')),
-                          ButtonSegment(value: Accent.uk, label: Text('UK')),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Drill voice and stress hints'),
+                          const SizedBox(height: 10),
+                          SegmentedButton<Accent>(
+                            segments: [
+                              for (final a in Accent.values) ButtonSegment(value: a, label: Text(a.short)),
+                            ],
+                            selected: {s.accent},
+                            showSelectedIcon: false,
+                            onSelectionChanged: (v) => state.updateSettings((x) => x.copyWith(accent: v.first)),
+                          ),
+                          const SizedBox(height: 4),
                         ],
-                        selected: {s.accent},
-                        showSelectedIcon: false,
-                        onSelectionChanged: (v) => state.updateSettings((x) => x.copyWith(accent: v.first)),
                       ),
                     ),
                     SwitchListTile(

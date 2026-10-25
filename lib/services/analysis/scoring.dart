@@ -25,6 +25,7 @@ class Scoring {
     PracticeMode.pacing => 140,
     PracticeMode.eli5 => 145,
     PracticeMode.journal => 140,
+    PracticeMode.reading => 150,
   };
 
   static SpeechScores compute({
@@ -65,6 +66,8 @@ class Scoring {
       PracticeMode.eli5 =>
         0.35 * f + 0.25 * c + 0.2 * p + 0.2 * _clamp(100.0 - 15 * (jargonCount ?? 0)),
       PracticeMode.journal => 0.45 * f + 0.3 * c + 0.25 * p,
+      PracticeMode.reading =>
+        0.35 * (accuracy ?? c) + 0.25 * f + 0.2 * p + 0.2 * ((pauseHitRate ?? 0.5) * 100),
     };
     return SpeechScores(clarity: c, flow: f, pace: p, overall: _clamp(overall));
   }

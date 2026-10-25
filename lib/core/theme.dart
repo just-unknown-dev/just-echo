@@ -35,6 +35,7 @@ class EchoColors extends ThemeExtension<EchoColors> {
       PracticeMode.pacing: Color(0xFF2563EB),
       PracticeMode.eli5: Color(0xFFD97706),
       PracticeMode.journal: Color(0xFFE11D48),
+      PracticeMode.reading: Color(0xFF0E7490),
     },
     markers: {
       MarkerType.filler: Color(0xFFF59E0B),
@@ -60,6 +61,7 @@ class EchoColors extends ThemeExtension<EchoColors> {
       PracticeMode.pacing: Color(0xFF60A5FA),
       PracticeMode.eli5: Color(0xFFFBBF24),
       PracticeMode.journal: Color(0xFFFB7185),
+      PracticeMode.reading: Color(0xFF22D3EE),
     },
     markers: {
       MarkerType.filler: Color(0xFFFBBF24),
@@ -246,6 +248,7 @@ class EchoIcons {
     PracticeMode.pacing => Icons.graphic_eq_rounded,
     PracticeMode.eli5 => Icons.lightbulb_rounded,
     PracticeMode.journal => Icons.auto_stories_rounded,
+    PracticeMode.reading => Icons.chrome_reader_mode_rounded,
   };
 
   static IconData marker(MarkerType t) => switch (t) {

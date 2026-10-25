@@ -7,6 +7,40 @@ final _edgePunctuation = RegExp(r"^[^a-z0-9']+|[^a-z0-9']+$");
 String normalizeWord(String word) =>
     word.toLowerCase().replaceAll('’', "'").replaceAll(_edgePunctuation, '');
 
+/// British/Indian -> US endings, first match wins. Applied to both sides of
+/// a comparison, so the direction doesn't matter.
+final _spellingRules = <(RegExp, String)>[
+  (RegExp(r'^practis(e|ed|es|ing)$'), r'practic$1'),
+  (RegExp(r'isation(s?)$'), r'ization$1'),
+  (RegExp(r'is(e|ed|es|ing|er|ers)$'), r'iz$1'),
+  (RegExp(r'ys(e|ed|es|ing)$'), r'yz$1'),
+  (RegExp(r'([^aeiou])tre(s?)$'), r'$1ter$2'),
+  (RegExp(r'(lic|def|off|pret)ence(s?)$'), r'$1ense$2'),
+  (RegExp(r'ogue(s?)$'), r'og$1'),
+  (RegExp(r'amme(s?)$'), r'am$1'),
+  (RegExp(r'ell(ed|ing|er|ers)$'), r'el$1'),
+  (RegExp(r'our(s|ed|ing|ite|ites|able|er|ers|ful)?$'), r'or$1'),
+];
+
+/// Folds common British/Indian and US spellings together ("colour" and
+/// "color", "organise" and "organize", "centre" and "center") so either
+/// spelling counts as the same word. For matching only, never for display.
+/// Takes a word already passed through [normalizeWord].
+String spellingKey(String word) {
+  // Short words are left alone: "four", "your", "hour" must not change.
+  if (word.length < 6) return word;
+  for (final (pattern, replacement) in _spellingRules) {
+    final m = pattern.firstMatch(word);
+    if (m == null) continue;
+    var out = replacement;
+    for (var g = m.groupCount; g >= 1; g--) {
+      out = out.replaceAll('\$$g', m.group(g) ?? '');
+    }
+    return word.substring(0, m.start) + out;
+  }
+  return word;
+}
+
 /// Splits text into words, keeping punctuation attached for display.
 List<String> splitWords(String text) => text
     .split(RegExp(r'\s+'))

@@ -1,13 +1,33 @@
+import 'dart:math';
+
 import 'content/eli5_topics.dart';
 import 'content/journal_prompts.dart';
 import 'content/pacing_drills.dart';
 import 'content/pronunciation_drills.dart';
+import 'content/reading_paragraphs.dart';
 import 'models/content.dart';
 
 /// Lookups over the bundled practice content.
 class ContentLibrary {
-  static List<Drill> drillsOf(DrillKind kind) =>
-      kind == DrillKind.pronunciation ? pronunciationDrills : pacingDrills;
+  static List<Drill> drillsOf(DrillKind kind) => switch (kind) {
+    DrillKind.pronunciation => pronunciationDrills,
+    DrillKind.pacing => pacingDrills,
+    DrillKind.reading => readingParagraphs,
+  };
+
+  static final _random = Random();
+
+  /// A paragraph to read aloud, skipping ids in [avoid] (the current one and
+  /// recent sessions) unless that would leave nothing to pick.
+  static Drill randomParagraph({Difficulty? difficulty, Set<String> avoid = const {}, Random? random}) {
+    final pool = [
+      for (final d in readingParagraphs)
+        if (difficulty == null || d.difficulty == difficulty) d,
+    ];
+    final fresh = pool.where((d) => !avoid.contains(d.id)).toList();
+    final choices = fresh.isNotEmpty ? fresh : pool;
+    return choices[(random ?? _random).nextInt(choices.length)];
+  }
 
   static List<String> categoriesOf(DrillKind kind) {
     final seen = <String>[];
@@ -23,6 +43,9 @@ class ContentLibrary {
       if (d.id == id) return d;
     }
     for (final d in pacingDrills) {
+      if (d.id == id) return d;
+    }
+    for (final d in readingParagraphs) {
       if (d.id == id) return d;
     }
     return null;

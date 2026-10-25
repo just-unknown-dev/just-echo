@@ -77,9 +77,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
       PracticeMode.pronunciation || PracticeMode.pacing => s.refId == null ? null : Routes.drill(s.refId!),
       PracticeMode.eli5 => s.refId != null ? Routes.eli5Topic(s.refId!) : Routes.eli5Custom(s.title),
       PracticeMode.journal => Routes.journal(promptId: s.refId),
+      PracticeMode.reading => Routes.read(id: s.refId),
     };
     if (route != null) context.pushReplacement(route);
   }
+
+  /// Read aloud: straight on to a different paragraph.
+  void _nextParagraph() => context.pushReplacement(Routes.read());
 
   void _done() {
     if (context.canPop()) {
@@ -204,7 +208,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                         style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
                       ),
                     ),
-                  if (s.mode.isShadowing && ReferenceVoice.ttsSupported) ...[
+                  if (s.mode.isScripted && ReferenceVoice.ttsSupported) ...[
                     const Divider(height: 24),
                     Row(
                       children: [
@@ -250,7 +254,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
               ),
             ),
           ),
-          if (!noSpeech && s.mode.isShadowing && a.script.isNotEmpty) ...[
+          if (!noSpeech && s.mode.isScripted && a.script.isNotEmpty) ...[
             const SectionHeader('Script check'),
             Card(
               child: Padding(
@@ -260,7 +264,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             ),
           ],
           if (!noSpeech) ...[
-            SectionHeader(s.mode.isShadowing ? 'What we heard' : 'Transcript'),
+            SectionHeader(s.mode.isScripted ? 'What we heard' : 'Transcript'),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(18),
@@ -288,6 +292,14 @@ class _ResultsScreenState extends State<ResultsScreen> {
           const SectionHeader('Recovery coach'),
           CoachSection(tips: a.tips, onJump: _audioAvailable ? _jumpTo : null),
           const SizedBox(height: 24),
+          if (s.mode == PracticeMode.reading) ...[
+            FilledButton.tonalIcon(
+              onPressed: _nextParagraph,
+              icon: const Icon(Icons.shuffle_rounded),
+              label: const Text('New paragraph'),
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
             children: [
               Expanded(
@@ -343,7 +355,7 @@ class _ScoreHeader extends StatelessWidget {
         ),
       if (m.pauseTargets != null && m.pauseTargets! > 0)
         MetricTile(
-          label: 'Pauses landed',
+          label: session.mode == PracticeMode.reading ? 'Full-stop pauses' : 'Pauses landed',
           value: '${m.pauseHits ?? 0}/${m.pauseTargets}',
           icon: Icons.pause_circle_outline_rounded,
           color: context.echo.marker(MarkerType.pause),

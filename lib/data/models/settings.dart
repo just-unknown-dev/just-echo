@@ -72,7 +72,7 @@ class AppSettings {
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
-    accent: j['accent'] == 'uk' ? Accent.uk : Accent.us,
+    accent: Accent.fromName(j['accent']),
     themeMode: AppThemeMode.values.firstWhere(
       (t) => t.name == j['theme'],
       orElse: () => AppThemeMode.system,

@@ -3,12 +3,28 @@ library;
 
 /// Target accent for reference audio and stress hints.
 enum Accent {
-  us('US English', 'en-US'),
-  uk('UK English', 'en-GB');
+  us('US English', 'US', 'en-US'),
+  uk('UK English', 'UK', 'en-GB'),
+  india('Indian English', 'India', 'en-IN');
 
-  const Accent(this.label, this.locale);
+  const Accent(this.label, this.short, this.locale);
   final String label;
+
+  /// For chips and segmented buttons.
+  final String short;
   final String locale;
+
+  /// Voices to try, best first, when this accent's voice isn't installed.
+  /// Indian English is closest to UK English.
+  List<Accent> get voiceFallbacks => switch (this) {
+    us => const [us, uk],
+    uk => const [uk, us],
+    india => const [india, uk, us],
+  };
+
+  /// Parses a stored name; unknown or missing values become US English.
+  static Accent fromName(Object? name) =>
+      values.firstWhere((a) => a.name == name, orElse: () => us);
 }
 
 enum Difficulty {
@@ -22,7 +38,7 @@ enum Difficulty {
 
 /// A word the learner should pay special attention to in a drill.
 class FocusWord {
-  const FocusWord(this.word, this.stress, {this.ukStress, this.tip = ''});
+  const FocusWord(this.word, this.stress, {this.ukStress, this.inStress, this.tip = ''});
 
   /// The word as it appears in the drill text (case-insensitive match).
   final String word;
@@ -35,16 +51,36 @@ class FocusWord {
   /// UK-specific breakdown when it differs, e.g. schedule: `SHED-yool`.
   final String? ukStress;
 
+  /// Indian English breakdown when it differs from the UK one. Without it,
+  /// Indian English uses the UK pattern, as Indian dictionaries and schools do.
+  final String? inStress;
+
   /// Short articulation tip, e.g. "Don't drop the 'ic' in the middle".
   final String tip;
 
-  String stressFor(Accent accent) =>
-      accent == Accent.uk && ukStress != null ? ukStress! : stress;
+  String stressFor(Accent accent) => switch (accent) {
+    Accent.us => stress,
+    Accent.uk => ukStress ?? stress,
+    Accent.india => inStress ?? ukStress ?? stress,
+  };
+
+  /// The other accents' patterns that differ from [accent]'s, for comparison.
+  List<(Accent, String)> otherStresses(Accent accent) {
+    final mine = stressFor(accent);
+    final seen = {mine};
+    return [
+      for (final a in Accent.values)
+        if (a != accent && seen.add(stressFor(a))) (a, stressFor(a)),
+    ];
+  }
 }
 
 enum DrillKind {
   pronunciation('Pronunciation Echo'),
-  pacing('Pacing & Rhythm Echo');
+  pacing('Pacing & Rhythm Echo'),
+
+  /// Plain paragraphs for cold reading. Pause targets come from punctuation.
+  reading('Read aloud');
 
   const DrillKind(this.label);
   final String label;

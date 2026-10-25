@@ -9,6 +9,7 @@ import '../features/onboarding/onboarding_screen.dart';
 import '../features/practice/drill_library_screen.dart';
 import '../features/practice/drill_session_screen.dart';
 import '../features/practice/practice_screen.dart';
+import '../features/practice/read_aloud_screen.dart';
 import '../features/progress/history_screen.dart';
 import '../features/progress/progress_screen.dart';
 import '../features/results/results_screen.dart';
@@ -38,6 +39,9 @@ class Routes {
   static String journal({String? promptId}) =>
       promptId == null ? '/journal' : '/journal?prompt=$promptId';
   static String session(int id) => '/session/$id';
+
+  /// Read aloud: a random paragraph, or a specific one to try again.
+  static String read({String? id}) => id == null ? '/read' : '/read?id=$id';
 }
 
 GoRouter buildRouter(AppState state) => GoRouter(
@@ -105,6 +109,10 @@ GoRouter buildRouter(AppState state) => GoRouter(
     GoRoute(
       path: '/journal',
       builder: (_, st) => JournalScreen(promptId: st.uri.queryParameters['prompt']),
+    ),
+    GoRoute(
+      path: '/read',
+      builder: (_, st) => ReadAloudScreen(paragraphId: st.uri.queryParameters['id']),
     ),
     GoRoute(
       path: '/session/:id',

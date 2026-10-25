@@ -13,6 +13,7 @@ import '../../services/analysis/script_markup.dart';
 import '../../services/audio/recording_controller.dart';
 import '../../services/audio/reference_voice.dart';
 import '../recording/recorder_panel.dart';
+import 'accent_widgets.dart';
 import 'script_view.dart';
 
 /// Shadowing: listen to the reference, then echo it (or speak along).
@@ -88,22 +89,7 @@ class _DrillSessionScreenState extends State<DrillSessionScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(d.title),
-        actions: [
-          SignalBuilder(
-            signal: appState.settings,
-            builder: (context, s, _) => Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ActionChip(
-                avatar: const Icon(Icons.public_rounded, size: 18),
-                label: Text(s.accent == Accent.us ? 'US' : 'UK'),
-                tooltip: 'Switch accent',
-                onPressed: () => appState.updateSettings(
-                  (x) => x.copyWith(accent: x.accent == Accent.us ? Accent.uk : Accent.us),
-                ),
-              ),
-            ),
-          ),
-        ],
+        actions: const [AccentChip()],
       ),
       body: PageBody(
         children: [
@@ -175,6 +161,7 @@ class _DrillSessionScreenState extends State<DrillSessionScreen> {
               ),
             ),
           ],
+          VoiceFallbackNote(voice: _voice),
           if (!ReferenceVoice.ttsSupported)
             Padding(
               padding: const EdgeInsets.only(top: 12),

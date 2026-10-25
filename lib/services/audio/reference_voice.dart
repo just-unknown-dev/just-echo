@@ -12,8 +12,10 @@ import '../analysis/text_utils.dart';
 /// Plays the reference reading for a shadowing drill.
 ///
 /// Uses a bundled studio clip when one exists
-/// (`assets/audio/drills/<us|uk>/<drill-id>.mp3`), otherwise the device's
-/// text-to-speech voice. Highlights the current word as it goes.
+/// (`assets/audio/drills/<us|uk|india>/<drill-id>.mp3`), otherwise the
+/// device's text-to-speech voice for the accent, or the closest installed
+/// one (Indian English falls back to UK, then US). Highlights the current
+/// word as it goes.
 class ReferenceVoice {
   ReferenceVoice() {
     if (ttsSupported) {
@@ -56,6 +58,13 @@ class ReferenceVoice {
   /// True when the current reading comes from a studio clip.
   final usingClip = Signal(false);
 
+  /// Set when the last reading used another accent's voice because the one
+  /// asked for isn't installed on this device; null otherwise.
+  final voiceFallback = Signal<({Accent asked, Accent used})?>(null);
+
+  /// Locales with an installed voice (lowercase, `en-in` style).
+  static Future<Set<String>>? _locales;
+
   List<int> _tokenOffsets = [];
   bool _gotProgress = false;
 
@@ -77,6 +86,7 @@ class ReferenceVoice {
     final clip = await _clipPath(drillId, accent);
     if (clip != null) {
       usingClip.value = true;
+      voiceFallback.value = null;
       speaking.value = true;
       _clipDone = _clipPlayer.onPlayerComplete.listen((_) => _finished());
       await _clipPlayer.play(AssetSource(clip));
@@ -88,11 +98,8 @@ class ReferenceVoice {
     usingClip.value = false;
     _buildOffsets(speakable, tokens);
     _gotProgress = false;
-    try {
-      await _tts.setLanguage(accent.locale);
-    } catch (_) {
-      // Voice for this accent not installed: the default voice is used.
-    }
+    final used = await _chooseVoice(accent);
+    voiceFallback.value = used != null && used != accent ? (asked: accent, used: used) : null;
     final normal = kIsWeb ? 1.0 : 0.5;
     final rate = (normal * targetWpm / _ttsNormalWpm).clamp(normal * 0.5, normal * 1.5);
     await _tts.setSpeechRate(rate);
@@ -127,6 +134,49 @@ class ReferenceVoice {
     speaking.dispose();
     wordIndex.dispose();
     usingClip.dispose();
+    voiceFallback.dispose();
+  }
+
+  /// Switches TTS to [accent], or the closest accent with an installed
+  /// voice. Returns the accent used, or null if it can't tell.
+  Future<Accent?> _chooseVoice(Accent accent) async {
+    final pick = pickAccent(accent, await _installedLocales(_tts));
+    try {
+      // setLanguage lets the engine pick its preferred voice for the locale.
+      await _tts.setLanguage((pick ?? accent).locale);
+    } catch (_) {
+      // Not supported here: the default voice is used.
+    }
+    return pick;
+  }
+
+  /// The accent to speak in: [accent] if a voice for it is installed, else
+  /// the closest installed one. Null when [installed] (lowercase locales such
+  /// as `en-in`) is empty, meaning the device couldn't say.
+  @visibleForTesting
+  static Accent? pickAccent(Accent accent, Set<String> installed) {
+    if (installed.isEmpty) return null;
+    return accent.voiceFallbacks.where((a) => installed.contains(a.locale.toLowerCase())).firstOrNull;
+  }
+
+  static Future<Set<String>> _installedLocales(FlutterTts tts) async {
+    final cached = await (_locales ??= _readLocales(tts));
+    // Browsers load their voice list late; ask again next time if empty.
+    if (cached.isEmpty) _locales = null;
+    return cached;
+  }
+
+  static Future<Set<String>> _readLocales(FlutterTts tts) async {
+    try {
+      final voices = await tts.getVoices;
+      return {
+        if (voices is List)
+          for (final v in voices)
+            if (v is Map && v['locale'] != null) v['locale'].toString().replaceAll('_', '-').toLowerCase(),
+      };
+    } catch (_) {
+      return const {};
+    }
   }
 
   void _finished() {

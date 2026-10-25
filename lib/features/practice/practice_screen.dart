@@ -38,6 +38,12 @@ class PracticeScreen extends StatelessWidget {
         "Today's prompt ready",
         () => context.push(Routes.journal()),
       ),
+      (
+        PracticeMode.reading,
+        'A random paragraph whenever you have a minute. Read it aloud cold to build clear, confident reading.',
+        '${ContentLibrary.drillsOf(DrillKind.reading).length} paragraphs',
+        () => context.push(Routes.read()),
+      ),
     ];
 
     return Scaffold(

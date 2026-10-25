@@ -15,6 +15,7 @@ import 'package:just_di/just_di.dart';
 import 'package:just_echo/app/app_state.dart';
 import 'package:just_echo/app/demo_data.dart';
 import 'package:just_echo/app/router.dart';
+import 'package:just_echo/features/practice/accent_widgets.dart';
 import 'package:just_echo/data/models/content.dart';
 import 'package:just_echo/data/models/session.dart';
 import 'package:just_echo/data/models/settings.dart';
@@ -100,6 +101,13 @@ void main() {
       var state = await _boot(onboarded: false);
       await tester.pumpWidget(JustEchoApp(state: state));
       await shot('01_onboarding');
+      for (var i = 0; i < 2; i++) {
+        await tester.tap(find.text('Next'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump();
+      }
+      await shot('01b_onboarding_setup');
       await tester.pumpWidget(const SizedBox());
 
       // Everything else, with two weeks of sample history.
@@ -116,6 +124,18 @@ void main() {
       await shot('04_drill_library');
       router().push(Routes.drill('pr-01'));
       await shot('05_drill_pronunciation');
+      await tester.tap(find.byType(AccentChip));
+      await shot('05b_accent_menu');
+      await tester.tap(find.text('Indian English').last);
+      // Let the settings write finish before opening the word sheet.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+      // The menu applies the choice after it closes; one more frame shows it.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.textContaining('FEB-roo').last);
+      await shot('05c_focus_word_india');
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pump(const Duration(milliseconds: 400));
       router().pop();
       router().push(Routes.drill('pa-01'));
       await shot('06_drill_pacing');
@@ -128,6 +148,9 @@ void main() {
       router().push(Routes.journal());
       await shot('09_journal');
       router().pop();
+      router().push(Routes.read(id: 'rp-05'));
+      await shot('09b_read_aloud');
+      router().pop();
 
       PracticeSession latest(PracticeMode m) => state.sessions.value.firstWhere((s) => s.mode == m);
       router().push(Routes.session(latest(PracticeMode.journal).id!));
@@ -137,6 +160,11 @@ void main() {
       router().pop();
       router().push(Routes.session(latest(PracticeMode.pronunciation).id!));
       await shot('12_results_pronunciation');
+      router().pop();
+      router().push(Routes.session(latest(PracticeMode.reading).id!));
+      await shot('12b_results_reading');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await shot('12c_results_reading_end');
       router().pop();
       router().push(Routes.session(latest(PracticeMode.eli5).id!));
       await tester.pump(const Duration(milliseconds: 500));

@@ -25,6 +25,7 @@ class DemoData {
         if (daysAgo.isEven) PracticeMode.pronunciation else PracticeMode.pacing,
         PracticeMode.eli5,
         if (daysAgo % 3 != 1) PracticeMode.journal,
+        if (daysAgo % 4 == 2) PracticeMode.reading,
       ];
       for (var k = 0; k < plan.length; k++) {
         final mode = plan[k];
@@ -50,6 +51,7 @@ class DemoData {
       PracticeMode.pacing => 22 + rnd.nextInt(10),
       PracticeMode.eli5 => 48 + rnd.nextInt(12),
       PracticeMode.journal => 120 + rnd.nextInt(50),
+      PracticeMode.reading => 30 + rnd.nextInt(15),
     };
     final freezeChance = mode.isShadowing ? 0.02 : 0.16 * (1.2 - progress);
     final levels = _envelope(seconds, rnd, freezeChance);
@@ -62,8 +64,12 @@ class DemoData {
     );
 
     switch (mode) {
-      case PracticeMode.pronunciation || PracticeMode.pacing:
-        final kind = mode == PracticeMode.pronunciation ? DrillKind.pronunciation : DrillKind.pacing;
+      case PracticeMode.pronunciation || PracticeMode.pacing || PracticeMode.reading:
+        final kind = switch (mode) {
+          PracticeMode.pronunciation => DrillKind.pronunciation,
+          PracticeMode.pacing => DrillKind.pacing,
+          _ => DrillKind.reading,
+        };
         final drills = ContentLibrary.drillsOf(kind);
         final d = drills[index % drills.length];
         await state.completeTake(

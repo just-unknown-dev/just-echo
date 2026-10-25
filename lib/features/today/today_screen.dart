@@ -18,6 +18,7 @@ class TodayScreen extends StatelessWidget {
     PracticeMode.pronunciation || PracticeMode.pacing => Routes.drill(task.refId),
     PracticeMode.eli5 => Routes.eli5Topic(task.refId),
     PracticeMode.journal => Routes.journal(promptId: task.refId),
+    PracticeMode.reading => Routes.read(id: task.refId),
   };
 
   @override
@@ -37,6 +38,8 @@ class TodayScreen extends StatelessWidget {
                 _Header(streak: streak, now: state.now()),
                 const SizedBox(height: 20),
                 _PlanCard(plan: plan),
+                const SizedBox(height: 12),
+                const _RandomParagraphCard(),
                 const SectionHeader('Quick practice'),
                 const _ModeGrid(),
                 SectionHeader(
@@ -245,6 +248,48 @@ class _PlanRow extends StatelessWidget {
   );
 }
 
+/// One tap to a fresh paragraph, whatever the plan says.
+class _RandomParagraphCard extends StatelessWidget {
+  const _RandomParagraphCard();
+
+  @override
+  Widget build(BuildContext context) {
+    const mode = PracticeMode.reading;
+    final color = context.echo.mode(mode);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(Routes.read()),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+          child: Row(
+            children: [
+              const ModeAvatar(mode, size: 44),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Random paragraph', style: context.text.titleSmall),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Read a fresh passage aloud, any time. About a minute.',
+                      style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.shuffle_rounded, color: color),
+              const SizedBox(width: 4),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ModeGrid extends StatelessWidget {
   const _ModeGrid();
 
@@ -258,8 +303,13 @@ class _ModeGrid extends StatelessWidget {
         context.go(Routes.eli5Picker);
       case PracticeMode.journal:
         context.push(Routes.journal());
+      case PracticeMode.reading:
+        context.push(Routes.read());
     }
   }
+
+  /// Read aloud has its own card above the grid.
+  static final _modes = [for (final m in PracticeMode.values) if (m != PracticeMode.reading) m];
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -270,7 +320,7 @@ class _ModeGrid extends StatelessWidget {
         spacing: 10,
         runSpacing: 10,
         children: [
-          for (final mode in PracticeMode.values)
+          for (final mode in _modes)
             SizedBox(
               width: w,
               child: Card(

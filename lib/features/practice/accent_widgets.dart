@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
+
+import '../../app/services.dart';
+import '../../core/theme.dart';
+import '../../data/models/content.dart';
+import '../../services/audio/reference_voice.dart';
+
+/// App bar chip showing the target accent. Tap it to pick another.
+class AccentChip extends StatelessWidget {
+  const AccentChip({super.key});
+
+  @override
+  Widget build(BuildContext context) => SignalBuilder(
+    signal: appState.settings,
+    builder: (context, s, _) => MenuAnchor(
+      alignmentOffset: const Offset(0, 4),
+      menuChildren: [
+        for (final a in Accent.values)
+          MenuItemButton(
+            leadingIcon: SizedBox(width: 20, child: a == s.accent ? const Icon(Icons.check_rounded, size: 20) : null),
+            onPressed: () => appState.updateSettings((x) => x.copyWith(accent: a)),
+            child: Text(a.label),
+          ),
+      ],
+      builder: (context, controller, _) => Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: ActionChip(
+          avatar: const Icon(Icons.public_rounded, size: 18),
+          label: Text(s.accent.short),
+          tooltip: 'Change accent',
+          onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Says so when the device has no voice for the chosen accent and the
+/// closest one read instead.
+class VoiceFallbackNote extends StatelessWidget {
+  const VoiceFallbackNote({super.key, required this.voice});
+  final ReferenceVoice voice;
+
+  @override
+  Widget build(BuildContext context) => SignalBuilder2(
+    signal1: voice.voiceFallback,
+    signal2: appState.settings,
+    builder: (context, fallback, s, _) {
+      if (fallback == null || fallback.asked != s.accent) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.record_voice_over_outlined, size: 18, color: context.colors.onSurfaceVariant),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'This device has no ${fallback.asked.label} voice, so a ${fallback.used.label} voice read it. '
+                "You can add one in your device's text-to-speech or speech settings.",
+                style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}

@@ -11,8 +11,9 @@ class ScriptAligner {
 
   /// [script] is the expected words in order; [spoken] should exclude fillers.
   static List<ScriptWordResult> align(List<String> script, List<TranscriptWord> spoken) {
-    final exp = [for (final w in script) normalizeWord(w)];
-    final got = [for (final w in spoken) normalizeWord(w.text)];
+    // Spelling-folded, so "colour" in the script matches a heard "color".
+    final exp = [for (final w in script) spellingKey(normalizeWord(w))];
+    final got = [for (final w in spoken) spellingKey(normalizeWord(w.text))];
     final n = exp.length;
     final m = got.length;
 

@@ -10,16 +10,24 @@ enum PracticeMode {
   pronunciation('Pronunciation Echo', 'Repeat after a clear voice'),
   pacing('Pacing & Rhythm Echo', 'Mimic speeches and conversations'),
   eli5('Explain Like I\'m Five', '60 seconds to make it simple'),
-  journal('Voice Journal', 'Speak freely for 2-3 minutes');
+  journal('Voice Journal', 'Speak freely for 2-3 minutes'),
+  reading('Read aloud', 'A random paragraph, any time');
 
   const PracticeMode(this.label, this.tagline);
   final String label;
   final String tagline;
 
+  /// Repeating a reference voice (pronunciation and pacing drills).
   bool get isShadowing => this == pronunciation || this == pacing;
 
-  static PracticeMode fromDrillKind(DrillKind kind) =>
-      kind == DrillKind.pronunciation ? pronunciation : pacing;
+  /// Reading a known script, so words can be checked against it.
+  bool get isScripted => isShadowing || this == reading;
+
+  static PracticeMode fromDrillKind(DrillKind kind) => switch (kind) {
+    DrillKind.pronunciation => pronunciation,
+    DrillKind.pacing => pacing,
+    DrillKind.reading => reading,
+  };
 }
 
 /// One completed recording plus its analysis.
@@ -135,7 +143,7 @@ class PracticeSession {
       updatedAt: updatedAtMs == null ? null : DateTime.fromMillisecondsSinceEpoch(updatedAtMs),
       durationMs: durationMs,
       title: title,
-      accent: p['accent'] == 'uk' ? Accent.uk : Accent.us,
+      accent: Accent.fromName(p['accent']),
       category: p['category'] as String?,
       refId: refId,
       audioRef: audioRef,

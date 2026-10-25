@@ -65,7 +65,7 @@ class RemotePrefs {
   static RemotePrefs? fromMap(Map<String, dynamic>? m) {
     if (m == null || m['updatedAt'] == null) return null;
     return RemotePrefs(
-      accent: m['accent'] == 'uk' ? Accent.uk : Accent.us,
+      accent: Accent.fromName(m['accent']),
       themeMode: AppThemeMode.values.firstWhere((t) => t.name == m['theme'], orElse: () => AppThemeMode.system),
       shadowAlong: m['shadowAlong'] as bool? ?? false,
       updatedAtMs: (m['updatedAt'] as num).toInt(),
