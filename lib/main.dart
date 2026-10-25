@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
@@ -13,6 +15,8 @@ Future<void> main() async {
   final state = await registerServices();
   await state.load();
   runApp(JustEchoApp(state: state));
+  // Optional cloud connects after the app is on screen.
+  unawaited(connectCloud(state));
 }
 
 class JustEchoApp extends StatefulWidget {

@@ -203,6 +203,45 @@ void main() {
     expect((await repo.pendingPush()).length, 1);
   });
 
+  test('app state: cloud connects after startup without blocking it', () async {
+    final state = AppState(
+      sessionRepo: InMemorySessionRepository(),
+      settingsRepo: InMemorySettingsRepository(const AppSettings(onboardingDone: true)),
+      audioStore: AudioStore(),
+      analyzer: SpeechAnalyzer(transcriber: const PreviewTranscriber(), coach: const RuleBasedCoach()),
+      reminders: ReminderService(),
+    )..cloudStarting();
+    await state.load();
+    expect(state.cloudStatus.value, CloudStatus.starting);
+    expect(state.cloudAvailable, isFalse);
+    await state.sessionRepo.save(sample('Recorded before the cloud connected'));
+
+    final auth = FakeCloudAuth();
+    await state.attachCloud(auth: auth, remote: cloud, meta: InMemorySyncMetaStore());
+    expect(state.cloudStatus.value, CloudStatus.ready);
+    expect(state.cloudAvailable, isTrue);
+
+    expect(await auth.createAccount('late@example.com', 'secret1'), isNull);
+    expect(state.user.value?.email, 'late@example.com', reason: 'stable user signal follows the new auth');
+    // Sign-in already began syncing; this waits for that same start.
+    await state.sync!.start('uid-late@example.com');
+    expect(cloud.docsFor('uid-late@example.com').length, 1);
+  });
+
+  test('app state: cloud that fails to start leaves the app offline', () async {
+    final state = AppState(
+      sessionRepo: InMemorySessionRepository(),
+      settingsRepo: InMemorySettingsRepository(),
+      audioStore: AudioStore(),
+      analyzer: SpeechAnalyzer(transcriber: const PreviewTranscriber(), coach: const RuleBasedCoach()),
+      reminders: ReminderService(),
+    )..cloudStarting();
+    await state.load();
+    state.cloudUnavailable();
+    expect(state.cloudStatus.value, CloudStatus.unavailable);
+    expect(state.sync, isNull);
+  });
+
   test('app state: create account, sync a take, delete account', () async {
     final auth = FakeCloudAuth();
     final state = AppState(

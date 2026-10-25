@@ -6,7 +6,6 @@ import '../data/storage/settings_repository.dart';
 import '../services/analysis/preview_transcriber.dart';
 import '../services/analysis/speech_analyzer.dart';
 import '../services/audio/audio_store.dart';
-import '../services/cloud/cloud_auth.dart';
 import '../services/cloud/cloud_support.dart';
 import '../services/cloud/firebase_cloud_auth.dart';
 import '../services/cloud/firestore_remote_store.dart';
@@ -36,17 +35,6 @@ Future<AppState> registerServices() async {
     settings = InMemorySettingsRepository();
   }
 
-  // Optional cloud: the app is fully usable if this fails or isn't supported.
-  final cloudReady = await CloudSupport.start();
-  SyncMetaStore syncMeta = InMemorySyncMetaStore();
-  if (cloudReady) {
-    try {
-      syncMeta = await JustStorageSyncMetaStore.open();
-    } catch (e) {
-      debugPrint('Sync bookmarks kept in memory: $e');
-    }
-  }
-
   final state = AppState(
     sessionRepo: sessions,
     settingsRepo: settings,
@@ -57,13 +45,27 @@ Future<AppState> registerServices() async {
       coach: const RuleBasedCoach(),
     ),
     reminders: ReminderService(),
-    auth: cloudReady ? FirebaseCloudAuth() : OfflineCloudAuth(),
-    remote: cloudReady ? FirestoreRemoteStore() : null,
-    syncMeta: syncMeta,
   );
+  if (CloudSupport.firebase) state.cloudStarting();
 
   JustDi.registerSingleton<AppState>(state);
   return state;
+}
+
+/// Starts the optional cloud in the background, after the first frame.
+/// The app is fully usable meanwhile, and if this fails.
+Future<void> connectCloud(AppState state) async {
+  if (!await CloudSupport.start()) {
+    state.cloudUnavailable();
+    return;
+  }
+  SyncMetaStore meta = InMemorySyncMetaStore();
+  try {
+    meta = await JustStorageSyncMetaStore.open();
+  } catch (e) {
+    debugPrint('Sync bookmarks kept in memory: $e');
+  }
+  await state.attachCloud(auth: FirebaseCloudAuth(), remote: FirestoreRemoteStore(), meta: meta);
 }
 
 /// Shorthand for the app state.

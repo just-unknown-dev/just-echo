@@ -54,10 +54,25 @@ class SyncService {
   bool get active => _uid != null;
   String? get uid => _uid;
 
+  String? _startingUid;
+  Future<void>? _starting;
+
   /// Starts syncing for [uid]. The first time this device syncs with an
-  /// account, all local practice is uploaded into it.
-  Future<void> start(String uid) async {
-    if (_uid == uid) return;
+  /// account, all local practice is uploaded into it. Calls made while a
+  /// start for the same account is in flight wait for that start.
+  Future<void> start(String uid) {
+    if (_uid == uid) return Future<void>.value();
+    if (_startingUid == uid && _starting != null) return _starting!;
+    _startingUid = uid;
+    return _starting = _start(uid).whenComplete(() {
+      if (_startingUid == uid) {
+        _startingUid = null;
+        _starting = null;
+      }
+    });
+  }
+
+  Future<void> _start(String uid) async {
     await _stopWatch();
     await _serial(() async {
       if (await meta.lastUid() != uid) {

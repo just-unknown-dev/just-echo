@@ -190,7 +190,7 @@ class SettingsScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     SignalBuilder(
-                      signal: state.auth.user,
+                      signal: state.user,
                       builder: (context, user, _) => ListTile(
                         leading: Icon(user == null ? Icons.lock_outline_rounded : Icons.cloud_done_outlined),
                         title: Text(user == null ? 'Stored only on this device' : 'Saved here and backed up'),

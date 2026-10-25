@@ -19,11 +19,22 @@ import '../services/cloud/sync_service.dart';
 import '../services/habits/habits.dart';
 import '../services/reminders/reminder_service.dart';
 
+/// Whether optional cloud features are usable yet.
+enum CloudStatus {
+  /// Firebase is still starting in the background.
+  starting,
+  ready,
+
+  /// Not supported here (Linux) or Firebase couldn't start.
+  unavailable,
+}
+
 /// App-wide state as signals: settings, session history and what's derived
 /// from them (streak, today's plan), plus optional cloud sign-in and sync.
 ///
 /// Offline first: everything works without an account. Signing in only adds
-/// backup and sync on top of the local database.
+/// backup and sync on top of the local database, and the cloud connects in
+/// the background after the app is already on screen ([attachCloud]).
 class AppState {
   AppState({
     required this.sessionRepo,
@@ -35,17 +46,11 @@ class AppState {
     RemoteStore? remote,
     SyncMetaStore? syncMeta,
     DateTime Function()? clock,
-  }) : auth = auth ?? OfflineCloudAuth(),
+  }) : _auth = auth ?? OfflineCloudAuth(),
        _clock = clock ?? DateTime.now {
-    if (remote != null && this.auth.available) {
-      sync = SyncService(
-        repo: sessionRepo,
-        remote: remote,
-        meta: syncMeta ?? InMemorySyncMetaStore(),
-        onSessionsChanged: reloadSessions,
-        readSettings: () => settings.value,
-        applyRemotePrefs: _applyRemotePrefs,
-      );
+    if (remote != null && _auth.available) {
+      sync = _newSync(remote, syncMeta ?? InMemorySyncMetaStore());
+      cloudStatus.value = CloudStatus.ready;
     }
   }
 
@@ -54,13 +59,31 @@ class AppState {
   final AudioStore audioStore;
   final SpeechAnalyzer analyzer;
   final ReminderService reminders;
-  final CloudAuth auth;
 
-  /// Null when cloud features aren't available on this device.
+  /// Sign-in. Offline until [attachCloud] swaps in the real one.
+  CloudAuth get auth => _auth;
+  CloudAuth _auth;
+
+  /// Null until the cloud is connected (or when it isn't available).
   SyncService? sync;
   final DateTime Function() _clock;
 
-  bool get cloudAvailable => auth.available && sync != null;
+  final cloudStatus = Signal(CloudStatus.unavailable);
+
+  /// The signed-in user. Stable across [attachCloud], so the UI can listen
+  /// to it before the cloud has connected.
+  final user = Signal<CloudUser?>(null);
+
+  bool get cloudAvailable => cloudStatus.value == CloudStatus.ready && auth.available && sync != null;
+
+  SyncService _newSync(RemoteStore remote, SyncMetaStore meta) => SyncService(
+    repo: sessionRepo,
+    remote: remote,
+    meta: meta,
+    onSessionsChanged: reloadSessions,
+    readSettings: () => settings.value,
+    applyRemotePrefs: _applyRemotePrefs,
+  );
 
   final settings = Signal(const AppSettings());
   final sessions = Signal<List<PracticeSession>>(const []);
@@ -77,6 +100,8 @@ class AppState {
 
   DateTime now() => _clock();
 
+  /// Loads what the first screen needs: settings and local history. Slower
+  /// work (reminders, cloud) happens in the background.
   Future<void> load() async {
     settings.value = await settingsRepo.load();
     await reloadSessions();
@@ -84,13 +109,37 @@ class AppState {
     // Windows reminders are scheduled a week at a time; top them up.
     final s = settings.value;
     if (s.remindersEnabled && reminders.supported) {
-      await reminders.schedule(s.reminderHour, s.reminderMinute);
+      unawaited(reminders.schedule(s.reminderHour, s.reminderMinute).catchError((Object e) {
+        debugPrint('Reminder top-up failed: $e');
+        return false;
+      }));
     }
-    if (cloudAvailable) {
-      auth.user.addListener(_onAuthChanged);
-      await auth.start();
-      _onAuthChanged();
-    }
+    if (cloudAvailable) await _startAuth();
+  }
+
+  /// The cloud is about to connect in the background.
+  void cloudStarting() {
+    if (cloudStatus.value != CloudStatus.ready) cloudStatus.value = CloudStatus.starting;
+  }
+
+  /// The cloud couldn't start; the app stays fully offline.
+  void cloudUnavailable() {
+    if (cloudStatus.value != CloudStatus.ready) cloudStatus.value = CloudStatus.unavailable;
+  }
+
+  /// Connects sign-in and sync once Firebase has started.
+  Future<void> attachCloud({required CloudAuth auth, required RemoteStore remote, required SyncMetaStore meta}) async {
+    if (cloudStatus.value == CloudStatus.ready || !auth.available) return;
+    _auth = auth;
+    sync = _newSync(remote, meta);
+    cloudStatus.value = CloudStatus.ready;
+    await _startAuth();
+  }
+
+  Future<void> _startAuth() async {
+    auth.user.addListener(_onAuthChanged);
+    await auth.start();
+    _onAuthChanged();
   }
 
   /// Re-reads sessions from the local database (e.g. after a sync pull).
@@ -103,11 +152,12 @@ class AppState {
   }
 
   void _onAuthChanged() {
+    final current = auth.user.value;
+    user.value = current;
     final s = sync;
     if (s == null) return;
-    final user = auth.user.value;
-    if (user != null) {
-      unawaited(s.start(user.uid));
+    if (current != null) {
+      unawaited(s.start(current.uid));
     } else if (s.active) {
       unawaited(s.stop());
     }

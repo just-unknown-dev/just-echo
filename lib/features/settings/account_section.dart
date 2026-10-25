@@ -15,26 +15,40 @@ class AccountSection extends StatelessWidget {
   final AppState state;
 
   @override
-  Widget build(BuildContext context) {
-    final sync = state.sync;
-    if (!state.cloudAvailable || sync == null) {
-      return const Card(
-        child: ListTile(
-          leading: Icon(Icons.cloud_off_outlined),
-          title: Text('Cloud backup unavailable here'),
-          subtitle: Text('Your practice is saved on this device. Sign in on Android, iOS, macOS, Windows or the web to back it up.'),
-          isThreeLine: true,
-        ),
+  Widget build(BuildContext context) => SignalBuilder(
+    signal: state.cloudStatus,
+    builder: (context, status, _) {
+      final sync = state.sync;
+      if (status == CloudStatus.starting) {
+        return const Card(
+          child: ListTile(
+            leading: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+            title: Text('Connecting to cloud backup...'),
+            subtitle: Text('Everything works offline in the meantime.'),
+          ),
+        );
+      }
+      if (!state.cloudAvailable || sync == null) {
+        return const Card(
+          child: ListTile(
+            leading: Icon(Icons.cloud_off_outlined),
+            title: Text('Cloud backup unavailable here'),
+            subtitle: Text(
+              'Your practice is saved on this device. Sign in on Android, iOS, macOS, Windows or the web to back it up.',
+            ),
+            isThreeLine: true,
+          ),
+        );
+      }
+      return SignalConsumer(
+        signals: [state.user, sync.phase, sync.lastSyncedAt, sync.lastError],
+        builder: (context, _) {
+          final user = state.user.value;
+          return user == null ? const _SignedOut() : _SignedIn(state: state, user: user, sync: sync);
+        },
       );
-    }
-    return SignalConsumer(
-      signals: [state.auth.user, sync.phase, sync.lastSyncedAt, sync.lastError],
-      builder: (context, _) {
-        final user = state.auth.user.value;
-        return user == null ? const _SignedOut() : _SignedIn(state: state, user: user, sync: sync);
-      },
-    );
-  }
+    },
+  );
 }
 
 class _SignedOut extends StatelessWidget {
