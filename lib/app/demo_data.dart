@@ -11,7 +11,10 @@ import 'app_state.dart';
 /// realistic sessions over the last two weeks by running the real analyzer
 /// on synthetic loudness envelopes. There is no audio, so playback is off.
 class DemoData {
-  static Future<int> seed(AppState state) async {
+  ///
+  /// [audioRefs] gives each session a made-up recording reference, for
+  /// store screenshots with an audio store that treats them as present.
+  static Future<int> seed(AppState state, {bool audioRefs = false}) async {
     final rnd = Random(2026);
     final now = state.now();
     var count = 0;
@@ -31,7 +34,7 @@ class DemoData {
         final mode = plan[k];
         final at = DateTime(day.year, day.month, day.day, 8 + k, 10 + rnd.nextInt(40));
         if (at.isAfter(now)) continue;
-        await _one(state, mode, at, rnd, progress, count);
+        await _one(state, mode, at, rnd, progress, count, audioRefs);
         count++;
       }
     }
@@ -45,6 +48,7 @@ class DemoData {
     Random rnd,
     double progress,
     int index,
+    bool audioRefs,
   ) async {
     final seconds = switch (mode) {
       PracticeMode.pronunciation => 9 + rnd.nextInt(5),
@@ -57,7 +61,7 @@ class DemoData {
     final levels = _envelope(seconds, rnd, freezeChance);
     final take = RecordingResult(
       key: 'demo_${at.millisecondsSinceEpoch}_$index',
-      audioRef: null,
+      audioRef: audioRefs ? 'demo_$index.wav' : null,
       durationMs: levels.length * 100,
       levels: levels,
       levelIntervalMs: 100,

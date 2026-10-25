@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Optional cloud backup (Firebase). Flutter only adds this to debug builds. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Microphone for voice practice -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- Daily practice reminders -->

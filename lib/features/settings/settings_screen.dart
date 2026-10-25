@@ -1,8 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
 
+import '../../app/app_info.dart';
 import '../../app/demo_data.dart';
+import '../../app/router.dart';
 import 'account_section.dart';
 import '../../app/services.dart';
 import '../../core/theme.dart';
@@ -215,6 +219,42 @@ class SettingsScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              const SectionHeader('About'),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.privacy_tip_outlined),
+                      title: const Text('Privacy policy'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push(Routes.privacy),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.mail_outline_rounded),
+                      title: const Text('Contact'),
+                      subtitle: const Text(AppInfo.supportEmail),
+                      trailing: const Icon(Icons.copy_rounded, size: 20),
+                      onTap: () async {
+                        await Clipboard.setData(const ClipboardData(text: AppInfo.supportEmail));
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Email address copied.')));
+                        }
+                      },
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.description_outlined),
+                      title: const Text('Open-source licences'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => showLicensePage(
+                        context: context,
+                        applicationName: AppInfo.name,
+                        applicationVersion: AppInfo.version,
+                        applicationIcon: const Padding(padding: EdgeInsets.all(12), child: BrandIcon(size: 56)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               if (!kReleaseMode) ...[
                 const SectionHeader('Developer'),
                 Card(
@@ -239,7 +279,7 @@ class SettingsScreen extends StatelessWidget {
                   children: [
                     const BrandIcon(size: 64),
                     const SizedBox(height: 8),
-                    Text('Just Echo 1.0.0', style: context.text.labelLarge),
+                    Text('${AppInfo.name} ${AppInfo.version}', style: context.text.labelLarge),
                     Text(
                       'Your daily voice gym',
                       style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),

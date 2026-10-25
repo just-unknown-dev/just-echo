@@ -135,8 +135,8 @@ Future<void> showFocusWordSheet(BuildContext context, FocusWord f, Accent accent
               if (accent == Accent.india && f.inStress == null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Indian English follows the UK stress here. Most Indian speakers also sound the r '
-                  'that UK English drops, so it is fine to say it.',
+                  'Indian English follows the UK stress here.'
+                  '${f.word.toLowerCase().contains('r') ? ' Most Indian speakers also sound the r that UK English drops, so it is fine to say it.' : ''}',
                   style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
                 ),
               ],

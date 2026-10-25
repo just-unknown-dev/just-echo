@@ -8,72 +8,28 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:just_di/just_di.dart';
-import 'package:just_echo/app/app_state.dart';
 import 'package:just_echo/app/demo_data.dart';
 import 'package:just_echo/app/router.dart';
 import 'package:just_echo/features/practice/accent_widgets.dart';
 import 'package:just_echo/data/models/content.dart';
 import 'package:just_echo/data/models/session.dart';
 import 'package:just_echo/data/models/settings.dart';
-import 'package:just_echo/data/storage/session_repository.dart';
-import 'package:just_echo/data/storage/settings_repository.dart';
 import 'package:just_echo/main.dart';
-import 'package:just_echo/services/analysis/preview_transcriber.dart';
-import 'package:just_echo/services/analysis/speech_analyzer.dart';
-import 'package:just_echo/services/audio/audio_store.dart';
-import 'package:just_echo/services/coach/rule_based_coach.dart';
-import 'package:just_echo/services/reminders/reminder_service.dart';
 
 import 'support/cloud_fakes.dart';
 import 'support/fakes.dart';
+import 'support/screens.dart';
 
 const _enabled = bool.fromEnvironment('SCREENSHOTS');
-
-Future<void> _loadFonts() async {
-  final sdk = File(Platform.resolvedExecutable).parent.parent.parent.parent.parent.parent.path;
-  final dir = Directory('$sdk/bin/cache/artifacts/material_fonts');
-  Future<ByteData> read(String f) async => ByteData.sublistView(await File('${dir.path}/$f').readAsBytes());
-  final roboto = FontLoader('Roboto')
-    ..addFont(read('roboto-regular.ttf'))
-    ..addFont(read('roboto-medium.ttf'))
-    ..addFont(read('roboto-bold.ttf'))
-    ..addFont(read('roboto-black.ttf'))
-    ..addFont(read('roboto-italic.ttf'));
-  await roboto.load();
-  await (FontLoader('MaterialIcons')..addFont(read('materialicons-regular.otf'))).load();
-}
-
-Future<AppState> _boot({
-  required bool onboarded,
-  AppThemeMode theme = AppThemeMode.light,
-  FakeCloudAuth? auth,
-}) async {
-  JustDi.reset();
-  final state = AppState(
-    auth: auth,
-    remote: auth == null ? null : InMemoryRemoteStore(),
-    sessionRepo: InMemorySessionRepository(),
-    settingsRepo: InMemorySettingsRepository(AppSettings(onboardingDone: onboarded, themeMode: theme)),
-    audioStore: AudioStore(),
-    analyzer: SpeechAnalyzer(transcriber: const PreviewTranscriber(), coach: const RuleBasedCoach()),
-    reminders: ReminderService(),
-    clock: () => DateTime(2026, 10, 25, 18, 5),
-  );
-  JustDi.registerSingleton<AppState>(state);
-  await state.load();
-  return state;
-}
 
 void main() {
   final outDir = Directory('build/screenshots').absolute.path.replaceAll('\\', '/');
 
   setUpAll(() async {
     if (!_enabled) return;
-    await _loadFonts();
+    await loadTestFonts();
     installPluginFakes();
   });
 
@@ -98,7 +54,7 @@ void main() {
       }
 
       // Onboarding.
-      var state = await _boot(onboarded: false);
+      var state = await bootDemoState(onboarded: false);
       await tester.pumpWidget(JustEchoApp(state: state));
       await shot('01_onboarding');
       for (var i = 0; i < 2; i++) {
@@ -111,7 +67,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
 
       // Everything else, with two weeks of sample history.
-      state = await _boot(onboarded: true);
+      state = await bootDemoState(onboarded: true);
       await tester.runAsync(() => DemoData.seed(state));
       await tester.pumpWidget(JustEchoApp(state: state));
       await tester.pump();
@@ -184,7 +140,7 @@ void main() {
       // Account & sync (optional cloud), with a fake backend.
       await tester.pumpWidget(const SizedBox());
       final auth = FakeCloudAuth();
-      state = await _boot(onboarded: true, auth: auth);
+      state = await bootDemoState(onboarded: true, auth: auth);
       await tester.pumpWidget(JustEchoApp(state: state));
       await tester.pump();
       router().go(Routes.settings);
