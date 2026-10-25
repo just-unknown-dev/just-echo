@@ -79,6 +79,25 @@ flutter test
 Debug and profile builds have Settings > Developer > *Add sample sessions*,
 which fills two weeks of history using the real analyzer.
 
+### Branding
+
+The logo (a speech bubble with voice bars, plus an offset "echo" outline) is
+drawn in code in `lib/core/brand.dart` and used both in the app
+(`BrandIcon`, `BrandGlyph`, `EchoMark`) and for every platform icon and
+launch screen. Brand teal is `#0F766E`; dark surfaces use `#0F1417`.
+
+To change it, edit `brand.dart`, then:
+
+```bash
+flutter test tool/brand/render_brand_test.dart   # source PNGs + web icons
+dart run flutter_launcher_icons                  # Android, iOS, macOS, Windows
+dart run flutter_native_splash:create            # launch screens
+```
+
+Android gets adaptive and themed (monochrome) icons, iOS gets dark and tinted
+variants, and the launch screen is teal (light) or near-black (dark). Linux
+uses no app icon yet.
+
 ### Screenshots
 
 ```bash

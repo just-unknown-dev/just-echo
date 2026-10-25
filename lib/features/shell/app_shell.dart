@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/widgets.dart';
+import '../../core/brand.dart';
 
 /// Tabs: bottom bar on phones, side rail on tablets, desktop and web.
 class AppShell extends StatelessWidget {
@@ -44,7 +44,7 @@ class AppShell extends StatelessWidget {
             groupAlignment: -0.85,
             leading: const Padding(
               padding: EdgeInsets.only(top: 12, bottom: 20),
-              child: EchoMark(size: 48, animate: false),
+              child: BrandIcon(size: 44),
             ),
             destinations: [
               for (final (icon, selected, label) in _items)

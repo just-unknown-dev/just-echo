@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/models/content.dart';
 import '../data/models/session.dart';
+import 'brand.dart';
 import 'theme.dart';
 
 /// Max content width so pages read well on tablets, desktop and web.
@@ -364,7 +365,7 @@ class InfoBanner extends StatelessWidget {
   }
 }
 
-/// The Just Echo mark: a mic with expanding echo rings.
+/// The Just Echo app icon with expanding echo rings.
 class EchoMark extends StatefulWidget {
   const EchoMark({super.key, this.size = 160, this.animate = true, this.color});
   final double size;
@@ -404,14 +405,7 @@ class _EchoMarkState extends State<EchoMark> with SingleTickerProviderStateMixin
           painter: _EchoPainter(t: widget.animate ? _c.value : 0.35, color: color),
           child: child,
         ),
-        child: Center(
-          child: Container(
-            width: widget.size * 0.34,
-            height: widget.size * 0.34,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            child: Icon(Icons.mic_rounded, color: context.colors.onPrimary, size: widget.size * 0.18),
-          ),
-        ),
+        child: Center(child: BrandIcon(size: widget.size * 0.42)),
       ),
     );
   }
@@ -426,7 +420,7 @@ class _EchoPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final maxR = size.width / 2;
-    final minR = size.width * 0.17;
+    final minR = size.width * 0.27; // just outside the icon
     for (var i = 0; i < 3; i++) {
       final p = (t + i / 3) % 1.0;
       final r = minR + (maxR - minR) * p;

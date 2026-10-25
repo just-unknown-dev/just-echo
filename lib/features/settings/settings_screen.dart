@@ -5,6 +5,7 @@ import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
 import '../../app/demo_data.dart';
 import '../../app/services.dart';
 import '../../core/theme.dart';
+import '../../core/brand.dart';
 import '../../core/widgets.dart';
 import '../../data/models/content.dart';
 import '../../data/models/settings.dart';
@@ -219,7 +220,7 @@ class SettingsScreen extends StatelessWidget {
               Center(
                 child: Column(
                   children: [
-                    const EchoMark(size: 56, animate: false),
+                    const BrandIcon(size: 64),
                     const SizedBox(height: 8),
                     Text('Just Echo 1.0.0', style: context.text.labelLarge),
                     Text(
