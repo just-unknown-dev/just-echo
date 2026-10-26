@@ -82,3 +82,6 @@ dart_defines*.json
 # Generic keys / certificates
 *.pem
 *.key
+
+# Signed app bundles copied by play-store/build-aab.ps1
+/play-store/release/

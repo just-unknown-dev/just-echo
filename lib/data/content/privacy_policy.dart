@@ -1,5 +1,5 @@
 /// The privacy policy, shown in Settings and published as a web page by
-/// tool/store/play_store_test.dart (docs/play-store/site/privacy.html).
+/// tool/store/play_store_test.dart (play-store/site/privacy.html).
 /// Keep it true to what the app does; update [privacyPolicyUpdated] with
 /// every change.
 library;

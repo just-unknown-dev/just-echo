@@ -3,14 +3,14 @@
 //   flutter test tool/store/play_store_test.dart
 //
 // Also writes the hostable privacy policy and account-deletion pages to
-// docs/play-store/site/.
+// play-store/site/ and to web/ (so they ship with the Flutter web build).
 //
 // Output (fastlane "supply" layout, also fine for uploading by hand):
-//   fastlane/metadata/android/en-IN/images/phoneScreenshots/*.png     1080x1920
-//   fastlane/metadata/android/en-IN/images/sevenInchScreenshots/*.png 1920x1080
-//   fastlane/metadata/android/en-IN/images/tenInchScreenshots/*.png   1920x1080
-//   fastlane/metadata/android/en-IN/images/featureGraphic.png         1024x500
-//   fastlane/metadata/android/en-IN/images/icon.png                   512x512
+//   play-store/listing/en-IN/images/phoneScreenshots/*.png     1080x1920
+//   play-store/listing/en-IN/images/sevenInchScreenshots/*.png 1920x1080
+//   play-store/listing/en-IN/images/tenInchScreenshots/*.png   1920x1080
+//   play-store/listing/en-IN/images/featureGraphic.png         1024x500
+//   play-store/listing/en-IN/images/icon.png                   512x512
 //
 // Screenshots and the feature graphic are 24-bit PNGs (no alpha), as Play
 // requires. Each screenshot is the live app, with two weeks of demo history,
@@ -39,7 +39,7 @@ import 'package:just_echo/services/audio/audio_store.dart';
 import '../../test/support/fakes.dart';
 import '../../test/support/screens.dart';
 
-const _out = 'fastlane/metadata/android/en-IN/images';
+const _out = 'play-store/listing/en-IN/images';
 
 /// One device class: final image size, the app's logical screen size, and
 /// whether the caption sits above (portrait) or beside (landscape) it.
@@ -199,10 +199,10 @@ void main() {
       }
       if (inList) policy.writeln('</ul>');
     }
-    _page('$_site/privacy.html', '${AppInfo.name} privacy policy', policy.toString());
+    _page('privacy.html', '${AppInfo.name} privacy policy', policy.toString());
 
     const mail = AppInfo.supportEmail;
-    _page('$_site/delete-account.html', 'Delete your ${AppInfo.name} account', '''
+    _page('delete-account.html', 'Delete your ${AppInfo.name} account', '''
 <p>You can delete your ${AppInfo.name} account and the practice history backed up in it at any time.
 You only have an account if you turned on cloud backup; without one, nothing is stored outside your device.</p>
 <h2>In the app (fastest)</h2>
@@ -620,7 +620,11 @@ class _GlyphPainter extends CustomPainter {
   bool shouldRepaint(_GlyphPainter old) => old.color != color;
 }
 
-const _site = 'docs/play-store/site';
+/// The pages go to the Play kit, and to the Flutter web app's `web/` folder
+/// so `flutter build web` ships them on the same Hosting site
+/// (just-echo.web.app/privacy.html). Firebase serves real files before the
+/// single-page-app rewrite.
+const _sites = ['play-store/site', 'web'];
 
 String _esc(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
@@ -631,8 +635,14 @@ String _linkify(String s) => _esc(s).replaceAllMapped(
 );
 
 /// A small, self-contained page in the app's colours, readable on phones,
-/// with a dark theme.
-void _page(String path, String title, String body) {
+/// with a dark theme, written as [file] into every folder in [_sites].
+void _page(String file, String title, String body) {
+  for (final dir in _sites) {
+    _writePage('$dir/$file', title, body);
+  }
+}
+
+void _writePage(String path, String title, String body) {
   File(path)
     ..createSync(recursive: true)
     ..writeAsStringSync('''<!doctype html>
