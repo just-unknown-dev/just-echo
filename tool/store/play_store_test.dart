@@ -2,15 +2,17 @@
 //
 //   flutter test tool/store/play_store_test.dart
 //
-// Also writes the hostable privacy policy and account-deletion pages to
-// play-store/site/ and to web/ (so they ship with the Flutter web build).
+// The Play Store kit lives outside the repo, in ../play-store (next to
+// this project folder). Also writes the hostable privacy policy and
+// account-deletion pages there and to web/ (so they ship with the Flutter
+// web build).
 //
 // Output (fastlane "supply" layout, also fine for uploading by hand):
-//   play-store/listing/en-IN/images/phoneScreenshots/*.png     1080x1920
-//   play-store/listing/en-IN/images/sevenInchScreenshots/*.png 1920x1080
-//   play-store/listing/en-IN/images/tenInchScreenshots/*.png   1920x1080
-//   play-store/listing/en-IN/images/featureGraphic.png         1024x500
-//   play-store/listing/en-IN/images/icon.png                   512x512
+//   ../play-store/listing/en-IN/images/phoneScreenshots/*.png     1080x1920
+//   ../play-store/listing/en-IN/images/sevenInchScreenshots/*.png 1920x1080
+//   ../play-store/listing/en-IN/images/tenInchScreenshots/*.png   1920x1080
+//   ../play-store/listing/en-IN/images/featureGraphic.png         1024x500
+//   ../play-store/listing/en-IN/images/icon.png                   512x512
 //
 // Screenshots and the feature graphic are 24-bit PNGs (no alpha), as Play
 // requires. Each screenshot is the live app, with two weeks of demo history,
@@ -39,7 +41,7 @@ import 'package:just_echo/services/audio/audio_store.dart';
 import '../../test/support/fakes.dart';
 import '../../test/support/screens.dart';
 
-const _out = 'play-store/listing/en-IN/images';
+const _out = '../play-store/listing/en-IN/images';
 
 /// One device class: final image size, the app's logical screen size, and
 /// whether the caption sits above (portrait) or beside (landscape) it.
@@ -620,11 +622,12 @@ class _GlyphPainter extends CustomPainter {
   bool shouldRepaint(_GlyphPainter old) => old.color != color;
 }
 
-/// The pages go to the Play kit, and to the Flutter web app's `web/` folder
+/// The pages go to the Play kit (outside the repo), and to the Flutter web
+/// app's `web/` folder
 /// so `flutter build web` ships them on the same Hosting site
 /// (just-echo.web.app/privacy.html). Firebase serves real files before the
 /// single-page-app rewrite.
-const _sites = ['play-store/site', 'web'];
+const _sites = ['../play-store/site', 'web'];
 
 String _esc(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 

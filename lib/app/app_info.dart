@@ -10,7 +10,7 @@ class AppInfo {
   static const supportEmail = 'dev@justunknown.com';
 
   /// Where the privacy policy and account-deletion pages are hosted
-  /// (play-store/site/, e.g. on Firebase Hosting).
+  /// (web/ in this repo, and ../play-store/site/ next to it).
   static const privacyUrl = 'https://just-echo.web.app/privacy.html';
   static const deleteAccountUrl = 'https://just-echo.web.app/delete-account.html';
 }
