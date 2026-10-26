@@ -10,12 +10,6 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Release signing reads android/key.properties (never committed):
-//   storePassword=...
-//   keyPassword=...
-//   keyAlias=upload
-//   storeFile=C:/path/to/upload-keystore.jks
-// Without it, release builds fall back to the debug key, which Play rejects.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKey = keystorePropertiesFile.exists()
