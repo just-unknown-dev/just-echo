@@ -10,6 +10,7 @@ import '../../core/widgets.dart';
 import '../../data/content_library.dart';
 import '../../data/models/analysis.dart';
 import '../../data/models/session.dart';
+import '../../services/analysis/asr/speech_model_manager.dart';
 import '../../services/analysis/script_markup.dart';
 import '../../services/analysis/text_utils.dart';
 import '../../services/audio/playback_controller.dart';
@@ -162,15 +163,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
       body: PageBody(
         children: [
           if (a.isPreview)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: InfoBanner(
-                icon: Icons.science_outlined,
-                color: context.echo.mode(PracticeMode.pacing),
-                title: 'Preview analysis',
-                text: 'Timing, pauses and freezes come from your real recording. The words are sample '
-                    'text until the on-device speech engine is added, so fillers and word feedback are illustrative.',
-              ),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 14),
+              child: _PreviewBanner(),
             ),
           _ScoreHeader(session: s, analysis: a),
           const SectionHeader('Highlight reel'),
@@ -564,6 +559,43 @@ class _MomentTile extends StatelessWidget {
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
+    );
+  }
+}
+
+/// Explains preview results, and how to get real word feedback.
+class _PreviewBanner extends StatelessWidget {
+  const _PreviewBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final model = appState.speechModel;
+    const measured = 'Timing, pauses and freezes come from your real recording.';
+    Widget banner(String text, {Widget? action}) => InfoBanner(
+      icon: Icons.science_outlined,
+      color: context.echo.mode(PracticeMode.pacing),
+      title: 'Preview analysis',
+      text: text,
+      action: action,
+    );
+    if (model == null) {
+      return banner('$measured The words are sample text, so fillers and word feedback are illustrative. '
+          'Real speech recognition runs in the Just Echo app on your phone or computer.');
+    }
+    return SignalBuilder(
+      signal: model.status,
+      builder: (context, status, _) => status.phase == ModelPhase.installed
+          ? banner('$measured This take was analysed before the speech model was ready (or its recording '
+              "couldn't be read), so its words are sample text. New takes get real word feedback.")
+          : banner(
+              '$measured The words are sample text, so fillers and word feedback are illustrative. '
+              'Download the speech model for a real transcript; it runs on this device.',
+              action: TextButton.icon(
+                onPressed: () => context.push(Routes.settings),
+                icon: const Icon(Icons.download_rounded, size: 18),
+                label: const Text('Get the speech model'),
+              ),
+            ),
     );
   }
 }

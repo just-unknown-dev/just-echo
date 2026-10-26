@@ -25,19 +25,21 @@ on-device and no account is needed; cloud backup and sync are optional.
 
 ```
 loudness envelope -> voice activity (pauses, freezes)       real
-                  -> Transcriber (timed words)               PREVIEW (placeholder)
+                  -> Transcriber (timed words)               real on device once the
+                                                             speech model is downloaded,
+                                                             else PREVIEW (sample text)
                   -> detectors (fillers, restarts, rushed,   real
                      unclear, jargon)
                   -> script alignment + scoring              real
                   -> CoachEngine (RuleBasedCoach)            real
 ```
 
-Only the transcript is placeholder text (`PreviewTranscriber`), laid over the
-speech detected in the real recording. To ship real recognition, implement
-`Transcriber` (lib/services/analysis/transcriber.dart), for example with a
-Whisper or sherpa-onnx model on native and the browser's speech recognition on
-web, and swap it in `lib/app/services.dart`. Recordings are 16 kHz mono WAV,
-the format those models expect.
+Speech recognition runs on the device with sherpa-onnx and a 75 MB Zipformer
+model (GigaSpeech, Apache-2.0) that people download in Settings; audio never
+leaves the device. Until then, and on the web, `AutoTranscriber` falls back to
+`PreviewTranscriber`, which lays sample text over the speech detected in the
+real recording, and results are labelled "Preview analysis". How the model
+was chosen, and how to test or re-host it: `docs/speech-recognition.md`.
 
 An optional on-device LLM coach (e.g. Gemma) can implement `CoachEngine`.
 

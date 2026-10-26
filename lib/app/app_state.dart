@@ -8,6 +8,7 @@ import '../data/models/session.dart';
 import '../data/models/settings.dart';
 import '../data/storage/session_repository.dart';
 import '../data/storage/settings_repository.dart';
+import '../services/analysis/asr/speech_model_manager.dart';
 import '../services/analysis/speech_analyzer.dart';
 import '../services/analysis/text_utils.dart';
 import '../services/audio/audio_store.dart';
@@ -42,6 +43,7 @@ class AppState {
     required this.audioStore,
     required this.analyzer,
     required this.reminders,
+    this.speechModel,
     CloudAuth? auth,
     RemoteStore? remote,
     SyncMetaStore? syncMeta,
@@ -59,6 +61,9 @@ class AppState {
   final AudioStore audioStore;
   final SpeechAnalyzer analyzer;
   final ReminderService reminders;
+
+  /// The optional on-device speech model, or null where it can't run.
+  final SpeechModelManager? speechModel;
 
   /// Sign-in. Offline until [attachCloud] swaps in the real one.
   CloudAuth get auth => _auth;

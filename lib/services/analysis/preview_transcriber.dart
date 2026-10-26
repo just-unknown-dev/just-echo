@@ -26,7 +26,11 @@ class PreviewTranscriber implements Transcriber {
   bool get isPreview => true;
 
   @override
-  Future<List<TranscriptWord>> transcribe(TranscriptionRequest request) async {
+  Future<Transcript> transcribe(TranscriptionRequest request) async =>
+      Transcript(words: words(request), engineName: engineName, isPreview: true);
+
+  /// The sample words for [request].
+  List<TranscriptWord> words(TranscriptionRequest request) {
     if (!request.voice.hasSpeech) return const [];
     final rnd = Random(request.seed);
     final tokens = request.mode.isScripted

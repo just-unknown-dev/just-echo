@@ -11,11 +11,15 @@ import 'package:just_echo/data/models/content.dart';
 import 'package:just_echo/data/models/settings.dart';
 import 'package:just_echo/data/storage/session_repository.dart';
 import 'package:just_echo/data/storage/settings_repository.dart';
+import 'package:just_echo/services/analysis/asr/speech_model_catalog.dart';
+import 'package:just_echo/services/analysis/asr/speech_model_manager.dart';
+import 'package:just_echo/services/analysis/asr/speech_models.dart';
 import 'package:just_echo/services/analysis/preview_transcriber.dart';
 import 'package:just_echo/services/analysis/speech_analyzer.dart';
 import 'package:just_echo/services/audio/audio_store.dart';
 import 'package:just_echo/services/coach/rule_based_coach.dart';
 import 'package:just_echo/services/reminders/reminder_service.dart';
+import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
 
 import 'cloud_fakes.dart';
 
@@ -32,6 +36,31 @@ Future<void> loadTestFonts() async {
     ..addFont(read('roboto-italic.ttf'));
   await roboto.load();
   await (FontLoader('MaterialIcons')..addFont(read('materialicons-regular.otf'))).load();
+}
+
+/// A speech model that hasn't been downloaded (a fresh install), so screens
+/// show the preview state and the download offer. Never touches the network.
+class NotDownloadedSpeechModel implements SpeechModelManager {
+  @override
+  SpeechModelSpec get spec => SpeechModelCatalog.recommended;
+
+  @override
+  late final status = Signal(ModelStatus(ModelPhase.absent, totalBytes: spec.totalBytes));
+
+  @override
+  String? get installedDir => null;
+
+  @override
+  Future<void> refresh() async {}
+
+  @override
+  Future<void> download() async {}
+
+  @override
+  void pause() {}
+
+  @override
+  Future<void> remove() async {}
 }
 
 /// The time every rendered screen believes it is.
@@ -56,6 +85,7 @@ Future<AppState> bootDemoState({
     audioStore: audioStore ?? AudioStore(),
     analyzer: SpeechAnalyzer(transcriber: const PreviewTranscriber(), coach: const RuleBasedCoach()),
     reminders: ReminderService(),
+    speechModel: NotDownloadedSpeechModel(),
     clock: () => demoNow,
   );
   JustDi.registerSingleton<AppState>(state);

@@ -326,11 +326,21 @@ class MetricGrid extends StatelessWidget {
 
 /// Inline notice with an icon.
 class InfoBanner extends StatelessWidget {
-  const InfoBanner({super.key, required this.text, this.icon = Icons.info_outline_rounded, this.color, this.title});
+  const InfoBanner({
+    super.key,
+    required this.text,
+    this.icon = Icons.info_outline_rounded,
+    this.color,
+    this.title,
+    this.action,
+  });
   final String text;
   final String? title;
   final IconData icon;
   final Color? color;
+
+  /// Optional button under the text.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -356,6 +366,8 @@ class InfoBanner extends StatelessWidget {
                   const SizedBox(height: 2),
                 ],
                 Text(text, style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+                if (action != null)
+                  Padding(padding: const EdgeInsets.only(top: 6), child: action),
               ],
             ),
           ),

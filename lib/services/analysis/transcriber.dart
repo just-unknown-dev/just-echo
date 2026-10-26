@@ -37,17 +37,30 @@ class TranscriptionRequest {
   final String? topic;
 }
 
+/// Timed words, and which engine produced them.
+class Transcript {
+  const Transcript({required this.words, required this.engineName, required this.isPreview});
+
+  final List<TranscriptWord> words;
+  final String engineName;
+
+  /// True when [words] are sample text rather than real recognition.
+  final bool isPreview;
+}
+
 /// Turns a recording into timed words.
 ///
-/// v1 ships [PreviewTranscriber]. A real on-device engine (for example a
-/// Whisper or sherpa-onnx model on native, the browser's speech recognition
-/// on web) implements this same interface and needs nothing else changed.
+/// [PreviewTranscriber] lays sample text over the real voice activity.
+/// [OnDeviceTranscriber] runs a downloaded speech model on the device, and
+/// [AutoTranscriber] picks between them per recording (falling back to the
+/// preview while the model isn't installed or if it fails).
 abstract class Transcriber {
-  /// Shown in the results, e.g. "Preview".
+  /// The engine new recordings will use, e.g. "Preview". Shown in Settings.
   String get engineName;
 
-  /// True when words are sample text rather than real recognition.
+  /// True while new recordings get sample text rather than real recognition.
   bool get isPreview;
 
-  Future<List<TranscriptWord>> transcribe(TranscriptionRequest request);
+  /// The [Transcript] says which engine was actually used for [request].
+  Future<Transcript> transcribe(TranscriptionRequest request);
 }
