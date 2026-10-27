@@ -7,7 +7,7 @@ class AppInfo {
   static const version = '1.0.0';
   static const developer = 'JustUnknown';
   static const website = 'https://justunknown.com';
-  static const supportEmail = 'dev@justunknown.com';
+  static const supportEmail = 'contact@justunknown.com';
 
   /// Where the privacy policy and account-deletion pages are hosted
   /// (web/ in this repo, and ../play-store/site/ next to it).

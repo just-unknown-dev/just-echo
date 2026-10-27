@@ -6,7 +6,7 @@ library;
 
 import '../../app/app_info.dart';
 
-const privacyPolicyUpdated = '26 October 2026';
+const privacyPolicyUpdated = '27 October 2026';
 
 class PolicySection {
   const PolicySection(this.heading, this.paragraphs);
