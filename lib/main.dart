@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
 
@@ -11,6 +12,8 @@ import 'core/theme.dart';
 import 'data/models/settings.dart';
 
 Future<void> main() async {
+  // Web: clean URLs (/today, not /#/today). Does nothing on other platforms.
+  usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
   final state = await registerServices();
   await state.load();

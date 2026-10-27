@@ -11,6 +11,7 @@
 //   ../play-store/listing/en-IN/images/phoneScreenshots/*.png     1080x1920
 //   ../play-store/listing/en-IN/images/sevenInchScreenshots/*.png 1920x1080
 //   ../play-store/listing/en-IN/images/tenInchScreenshots/*.png   1920x1080
+//   ../play-store/listing/en-IN/images/chromebookScreenshots/*.png 2560x1440
 //   ../play-store/listing/en-IN/images/featureGraphic.png         1024x500
 //   ../play-store/listing/en-IN/images/icon.png                   512x512
 //
@@ -53,13 +54,24 @@ class _Device {
     required this.portrait,
     required this.bezel,
     required this.radius,
+    this.laptop = false,
+    this.pixelRatio = 1,
   });
   final String folder;
+
+  /// Layout size of the whole image; the PNG is [canvas] x [pixelRatio].
   final Size canvas;
+
+  /// The app window's logical size.
   final Size screen;
   final bool portrait;
   final double bezel;
   final double radius;
+
+  /// A laptop with a ChromeOS-style window bar and shelf, instead of a
+  /// phone or tablet.
+  final bool laptop;
+  final double pixelRatio;
 }
 
 const _phone = _Device('phoneScreenshots', Size(1080, 1920), Size(412, 892), portrait: true, bezel: 12, radius: 46);
@@ -72,6 +84,19 @@ const _seven = _Device(
   radius: 30,
 );
 const _ten = _Device('tenInchScreenshots', Size(1920, 1080), Size(1280, 800), portrait: false, bezel: 20, radius: 32);
+
+/// Chromebook (desktop) screenshots: laid out at 1920x1080 and saved at
+/// 2560x1440, so the small desktop UI stays sharp on large screens.
+const _chromebook = _Device(
+  'chromebookScreenshots',
+  Size(1920, 1080),
+  Size(1440, 828),
+  portrait: false,
+  bezel: 16,
+  radius: 10,
+  laptop: true,
+  pixelRatio: 4 / 3,
+);
 
 typedef _Caption = ({String title, String sub});
 
@@ -187,8 +212,7 @@ void main() {
   }
 
   test('privacy policy and account deletion pages', () {
-    final policy = StringBuffer()
-      ..writeln('<p class="muted">Last updated $privacyPolicyUpdated</p>');
+    final policy = StringBuffer()..writeln('<p class="muted">Last updated $privacyPolicyUpdated</p>');
     for (final section in privacyPolicy) {
       policy.writeln('<h2>${_esc(section.heading)}</h2>');
       var inList = false;
@@ -228,6 +252,48 @@ remove them in the app (<b>Settings &gt; Delete all practice data</b>) or by uni
 ''');
   });
 
+  testWidgets('chromebookScreenshots', (tester) async {
+    final r = await _Rig.start(tester, _chromebook);
+    await r.shot(
+      '01_today',
+      (title: 'Your 5-minute speaking warm-up', sub: 'A fresh plan every day, built from short drills'),
+      () async {
+        r.router.go(Routes.today);
+      },
+    );
+    await r.shot(
+      '02_read_aloud',
+      (title: 'Read aloud, any time', sub: '80 paragraphs set in India, from easy to hard'),
+      () async {
+        r.router.push(Routes.read(id: 'rp-58'));
+      },
+    );
+    r.router.pop();
+    await r.shot(
+      '03_pacing',
+      (title: 'Speak with rhythm', sub: 'Practise your pauses with famous Indian speeches'),
+      () async {
+        r.router.push(Routes.drill('pa-02'));
+      },
+    );
+    r.router.pop();
+    await r.shot(
+      '04_results',
+      (title: 'Hear how you really sound', sub: 'Pace, pauses and freezes, measured from your recording'),
+      () async {
+        r.router.push(Routes.session(r.latest(PracticeMode.journal).id!));
+      },
+    );
+    r.router.pop();
+    await r.shot(
+      '05_progress',
+      (title: 'Build a daily habit', sub: 'Streaks, minutes practised and progress at a glance'),
+      () async {
+        r.router.go(Routes.progress);
+      },
+    );
+  });
+
   testWidgets('feature graphic and icon', (tester) async {
     tester.view
       ..physicalSize = const Size(1024, 500)
@@ -263,8 +329,8 @@ class _Rig {
 
   static Future<_Rig> start(WidgetTester tester, _Device device) async {
     tester.view
-      ..physicalSize = device.canvas
-      ..devicePixelRatio = 1;
+      ..physicalSize = device.canvas * device.pixelRatio
+      ..devicePixelRatio = device.pixelRatio;
     addTearDown(tester.view.reset);
     final state = await bootDemoState(onboarded: true, accent: Accent.india, audioStore: _DemoAudioStore());
     await tester.runAsync(() => DemoData.seed(state, audioRefs: true));
@@ -333,7 +399,8 @@ class _StoreFrame extends StatelessWidget {
         crossAxisAlignment: device.portrait ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
           Text(
-            c.title,
+            // A word joiner after each hyphen keeps "warm-up" on one line.
+            c.title.replaceAll('-', '-⁠'),
             textAlign: device.portrait ? TextAlign.center : TextAlign.start,
             style: TextStyle(
               fontFamily: 'Roboto',
@@ -363,7 +430,7 @@ class _StoreFrame extends StatelessWidget {
     // device up to fill the space.
     final phone = FittedBox(
       alignment: device.portrait ? Alignment.topCenter : Alignment.center,
-      child: _DeviceFrame(device: device, app: app),
+      child: device.laptop ? _LaptopFrame(device: device, app: app) : _DeviceFrame(device: device, app: app),
     );
 
     return Directionality(
@@ -476,6 +543,171 @@ class _DeviceFrame extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A laptop: lid with a dark bezel around a maximised app window (ChromeOS
+/// style title bar and shelf), on a silver base.
+class _LaptopFrame extends StatelessWidget {
+  const _LaptopFrame({required this.device, required this.app});
+  final _Device device;
+  final Widget app;
+
+  static const _titleBar = 34.0;
+  static const _shelf = 38.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context).copyWith(
+      size: device.screen,
+      devicePixelRatio: 1.5,
+      padding: EdgeInsets.zero,
+      viewPadding: EdgeInsets.zero,
+      textScaler: TextScaler.noScaling,
+      platformBrightness: Brightness.light,
+    );
+    final lidWidth = device.screen.width + device.bezel * 2;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: EdgeInsets.fromLTRB(device.bezel, device.bezel + 6, device.bezel, device.bezel),
+          decoration: BoxDecoration(
+            color: const Color(0xFF15151C),
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(device.radius + device.bezel),
+              bottom: const Radius.circular(4),
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(device.radius / 2),
+            child: SizedBox(
+              width: device.screen.width,
+              child: Column(
+                children: [
+                  const _WindowBar(height: _titleBar),
+                  SizedBox.fromSize(
+                    size: device.screen,
+                    child: MediaQuery(data: media, child: app),
+                  ),
+                  const _Shelf(height: _shelf),
+                ],
+              ),
+            ),
+          ),
+        ),
+        // Base, a little wider than the lid, with the opening notch.
+        Container(
+          width: lidWidth + 140,
+          height: 24,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFE2E1E8), Color(0xFFA6A5B0)],
+            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(3), bottom: Radius.circular(18)),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 36, offset: const Offset(0, 16)),
+            ],
+          ),
+          alignment: Alignment.topCenter,
+          child: Container(
+            width: 200,
+            height: 8,
+            decoration: const BoxDecoration(
+              color: Color(0xFF9897A3),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Title bar of a maximised app window.
+class _WindowBar extends StatelessWidget {
+  const _WindowBar({required this.height});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    const ink = Color(0xFF45444F);
+    return Container(
+      height: height,
+      color: const Color(0xFFEAE8F2),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: const Row(
+        children: [
+          BrandIcon(size: 18),
+          SizedBox(width: 10),
+          Text(
+            'Just Echo',
+            style: TextStyle(fontFamily: 'Roboto', fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF1B1B21)),
+          ),
+          Spacer(),
+          Icon(Icons.remove_rounded, size: 18, color: ink),
+          SizedBox(width: 22),
+          Icon(Icons.crop_square_rounded, size: 15, color: ink),
+          SizedBox(width: 22),
+          Icon(Icons.close_rounded, size: 18, color: ink),
+        ],
+      ),
+    );
+  }
+}
+
+/// Desktop shelf: launcher, the running app, and the clock.
+class _Shelf extends StatelessWidget {
+  const _Shelf({required this.height});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    const white = Color(0xFFF3F2F8);
+    return Container(
+      height: height,
+      color: const Color(0xFF1E1D27),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Icon(Icons.radio_button_unchecked_rounded, size: 20, color: white),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const BrandIcon(size: 24),
+              const SizedBox(height: 3),
+              Container(
+                width: 4,
+                height: 4,
+                decoration: const BoxDecoration(color: white, shape: BoxShape.circle),
+              ),
+            ],
+          ),
+          const Align(
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.wifi_rounded, size: 15, color: white),
+                SizedBox(width: 6),
+                Icon(Icons.battery_full_rounded, size: 15, color: white),
+                SizedBox(width: 10),
+                Text(
+                  '6:05',
+                  style: TextStyle(fontFamily: 'Roboto', fontSize: 13, color: white),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -689,7 +921,7 @@ $body
 Future<void> _save(WidgetTester tester, GlobalKey key, String path) async {
   final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
   final png = await tester.runAsync(() async {
-    final image = await boundary.toImage();
+    final image = await boundary.toImage(pixelRatio: tester.view.devicePixelRatio);
     final rgba = (await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba))!;
     return _encodeRgbPng(rgba.buffer.asUint8List(), image.width, image.height);
   });

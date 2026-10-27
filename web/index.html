@@ -14,6 +14,13 @@
   -->
   <base href="$FLUTTER_BASE_HREF">
 
+  <!-- Old links used /#/today; move them to /today before the app starts. -->
+  <script>
+    if (location.hash.startsWith('#/')) {
+      history.replaceState(null, '', location.hash.slice(1));
+    }
+  </script>
+
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Just Echo - a daily voice gym for clearer, more confident speaking.">
