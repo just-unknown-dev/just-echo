@@ -3,7 +3,11 @@ import 'package:just_di/just_di.dart';
 
 import '../data/storage/session_repository.dart';
 import '../data/storage/settings_repository.dart';
-import '../services/analysis/preview_transcriber.dart';
+import '../services/analysis/asr/asr_licences.dart';
+import '../services/analysis/asr/on_device.dart';
+import '../services/analysis/asr/speech_model_catalog.dart';
+import '../services/analysis/asr/speech_model_manager.dart';
+import '../services/analysis/auto_transcriber.dart';
 import '../services/analysis/speech_analyzer.dart';
 import '../services/audio/audio_store.dart';
 import '../services/cloud/cloud_support.dart';
@@ -35,16 +39,25 @@ Future<AppState> registerServices() async {
     settings = InMemorySettingsRepository();
   }
 
+  // Optional on-device speech recognition. Until the model is downloaded
+  // (Settings), analysis runs in preview.
+  SpeechModelManager? speechModel;
+  registerSpeechLicences();
+  if (!kIsWeb) {
+    speechModel = SpeechModelManager(SpeechModelCatalog.recommended);
+    await speechModel.refresh();
+  }
+
   final state = AppState(
     sessionRepo: sessions,
     settingsRepo: settings,
     audioStore: AudioStore(),
-    // Swap PreviewTranscriber for the on-device engine when it lands.
     analyzer: SpeechAnalyzer(
-      transcriber: const PreviewTranscriber(),
+      transcriber: AutoTranscriber(model: speechModel, onDevice: createOnDeviceTranscriber),
       coach: const RuleBasedCoach(),
     ),
     reminders: ReminderService(),
+    speechModel: speechModel,
   );
   if (CloudSupport.firebase) state.cloudStarting();
 

@@ -59,7 +59,7 @@ class SpeechAnalyzer {
         : ScriptMarkup.parse(drill.kind == DrillKind.reading ? ScriptMarkup.autoPauses(drill.text) : drill.text);
     final scriptWords = [for (final t in scriptTokens) t.text];
 
-    var words = await transcriber.transcribe(TranscriptionRequest(
+    final transcript = await transcriber.transcribe(TranscriptionRequest(
       mode: input.mode,
       voice: voice,
       durationMs: input.durationMs,
@@ -69,6 +69,7 @@ class SpeechAnalyzer {
       focusWords: [for (final f in drill?.focusWords ?? const <FocusWord>[]) f.word],
       topic: input.topicTitle,
     ));
+    var words = transcript.words;
 
     final markers = <SpeechMarker>[];
 
@@ -175,8 +176,8 @@ class SpeechAnalyzer {
 
     markers.sort((a, b) => a.atMs.compareTo(b.atMs));
     final draft = SpeechAnalysis(
-      engine: transcriber.engineName,
-      isPreview: transcriber.isPreview,
+      engine: transcript.engineName,
+      isPreview: transcript.isPreview,
       words: words,
       markers: markers,
       metrics: metrics,

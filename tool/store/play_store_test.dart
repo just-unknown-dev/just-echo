@@ -156,8 +156,9 @@ void main() {
     r.router.pop();
     await tester.pump(const Duration(milliseconds: 400));
     r.router.pop();
-    // The results screen keeps its "Preview analysis" note in view: word
-    // feedback is sample text until the speech engine lands.
+    // The results screen keeps its "Preview analysis" note in view: on a
+    // fresh install word feedback is sample text until the optional speech
+    // model is downloaded, and the note offers that download.
     await r.shot(
       '07_results',
       (title: 'Hear how you really sound', sub: 'Pace, pauses and freezes, measured from your recording'),

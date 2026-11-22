@@ -8,6 +8,7 @@ import '../../app/app_info.dart';
 import '../../app/demo_data.dart';
 import '../../app/router.dart';
 import 'account_section.dart';
+import 'speech_model_tile.dart';
 import '../../app/services.dart';
 import '../../core/theme.dart';
 import '../../core/brand.dart';
@@ -163,17 +164,7 @@ class SettingsScreen extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.graphic_eq_rounded),
-                      title: const Text('Speech analysis'),
-                      subtitle: Text(
-                        state.analyzer.transcriber.isPreview
-                            ? 'Preview: pauses and timing are measured from your recording; words are sample '
-                                'text until the on-device speech engine arrives.'
-                            : 'On-device: ${state.analyzer.transcriber.engineName}',
-                      ),
-                      isThreeLine: true,
-                    ),
+                    const SpeechModelTile(),
                     const Divider(indent: 16, endIndent: 16),
                     ListTile(
                       leading: const Icon(Icons.rule_rounded),

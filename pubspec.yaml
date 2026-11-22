@@ -56,6 +56,12 @@ dependencies:
   firebase_auth: ^7.0.1
   cloud_firestore: ^7.1.0
   google_sign_in: ^7.2.0
+  # On-device speech recognition. Pinned: lib/services/analysis/asr/sherpa_engine.dart
+  # reads per-word scores through the package's internal bindings; re-check on upgrade.
+  # Not 2.0.0: its sherpa_onnx_windows package ships no x64 DLLs (arm64 only).
+  sherpa_onnx: 1.13.8
+  crypto: ^3.0.7
+  ffi: ^2.2.0
 
 dev_dependencies:
   flutter_test:
