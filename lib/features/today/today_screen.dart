@@ -31,41 +31,55 @@ class TodayScreen extends StatelessWidget {
           builder: (context, _) {
             final plan = state.plan.value;
             final streak = state.streak.value;
-            final recent = state.sessions.value.take(3).toList();
-            return PageBody(
-              children: [
-                const SizedBox(height: 12),
-                _Header(streak: streak, now: state.now()),
-                const SizedBox(height: 20),
-                _PlanCard(plan: plan),
-                const SizedBox(height: 12),
-                const _RandomParagraphCard(),
-                const SectionHeader('Quick practice'),
-                const _ModeGrid(),
-                SectionHeader(
-                  'Recent',
-                  action: recent.isEmpty ? null : 'See all',
-                  onAction: () => context.go(Routes.history),
-                ),
-                if (recent.isEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Text(
-                        'Your recordings will show up here. Start with today\'s plan above.',
-                        style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+            return AdaptivePageBody(
+              builder: (context, wide) {
+                // The side column has room for a longer list.
+                final recent = state.sessions.value.take(wide ? 6 : 3).toList();
+                return (
+                  top: [
+                    const SizedBox(height: 12),
+                    _Header(streak: streak, now: state.now()),
+                    const SizedBox(height: 20),
+                  ],
+                  start: [
+                    _PlanCard(plan: plan),
+                    const SizedBox(height: 12),
+                    const _RandomParagraphCard(),
+                    const SectionHeader('Quick practice'),
+                    const _ModeGrid(),
+                  ],
+                  end: [
+                    if (wide) _WeekCard(sessions: state.sessions.value, now: state.now()),
+                    SectionHeader(
+                      'Recent',
+                      action: recent.isEmpty ? null : 'See all',
+                      onAction: () => context.go(Routes.history),
+                    ),
+                    if (recent.isEmpty)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Text(
+                            wide
+                                ? 'Your recordings will show up here. Start with today\'s plan.'
+                                : 'Your recordings will show up here. Start with today\'s plan above.',
+                            style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                          ),
+                        ),
+                      )
+                    else
+                      Card(
+                        child: Column(
+                          children: [
+                            for (final s in recent) SessionTile(session: s, now: state.now()),
+                          ],
+                        ),
                       ),
-                    ),
-                  )
-                else
-                  Card(
-                    child: Column(
-                      children: [
-                        for (final s in recent) SessionTile(session: s, now: state.now()),
-                      ],
-                    ),
-                  ),
-              ],
+                  ],
+                  bottom: const [],
+                  narrow: null,
+                );
+              },
             );
           },
         ),
@@ -246,6 +260,96 @@ class _PlanRow extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The last 7 days at a glance, for the side column on wide screens: takes,
+/// minutes and average score, and a bar per day. Opens Progress.
+class _WeekCard extends StatelessWidget {
+  const _WeekCard({required this.sessions, required this.now});
+  final List<PracticeSession> sessions;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = ProgressStats.compute(sessions, now, 7);
+    final most = stats.days.fold(0.0, (m, d) => d.minutes > m ? d.minutes : m);
+    final muted = context.text.labelSmall?.copyWith(color: context.colors.onSurfaceVariant);
+
+    Widget stat(String value, String label) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(value, style: context.text.titleLarge),
+          Text(label, style: muted),
+        ],
+      ),
+    );
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.go(Routes.progress),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text('This week', style: context.text.titleMedium)),
+                  Icon(Icons.chevron_right_rounded, color: context.colors.onSurfaceVariant),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  stat('${stats.totalSessions}', stats.totalSessions == 1 ? 'take' : 'takes'),
+                  stat(stats.totalMinutes.toStringAsFixed(stats.totalMinutes < 10 ? 1 : 0), 'minutes'),
+                  stat(stats.avgScore == null ? '-' : '${stats.avgScore!.round()}', 'avg score'),
+                ],
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 48,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (final d in stats.days)
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Flexible(
+                                child: FractionallySizedBox(
+                                  heightFactor: most == 0 ? 0.08 : (d.minutes / most).clamp(0.08, 1.0),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: d.minutes > 0 ? context.colors.primary : context.colors.outlineVariant,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][d.day.weekday - 1],
+                                style: muted,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// One tap to a fresh paragraph, whatever the plan says.

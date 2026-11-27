@@ -164,134 +164,146 @@ class _ResultsScreenState extends State<ResultsScreen> {
           ),
         ],
       ),
-      body: PageBody(
-        children: [
-          if (a.isPreview)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 14),
-              child: _PreviewBanner(),
-            ),
-          _ScoreHeader(session: s, analysis: a),
-          const SectionHeader('Highlight reel'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SignalBuilder(
-                    signal: _player.position,
-                    builder: (context, pos, _) => MarkerWaveform(
-                      levels: s.levels,
-                      levelIntervalMs: s.levelIntervalMs,
-                      durationMs: s.durationMs,
-                      positionMs: pos.inMilliseconds,
-                      markers: markers,
-                      selectedMs: _selectedMs,
-                      onSeek: _audioAvailable ? _seek : null,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _PlayerControls(
-                    player: _player,
-                    durationMs: s.durationMs,
-                    enabled: _audioAvailable,
-                  ),
-                  if (_audioChecked && !_audioAvailable)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        appState.audioStore.persistsAudio
-                            ? "The audio isn't on this device. Recordings stay on the device that made them."
-                            : 'In the web version, audio is kept only until the page is reloaded. Feedback is saved.',
-                        style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+      body: AdaptivePageBody(
+        builder: (context, wide) => (
+          top: [
+            if (a.isPreview)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 14),
+                child: _PreviewBanner(),
+              ),
+          ],
+          start: [
+            _ScoreHeader(session: s, analysis: a),
+            const SectionHeader('Highlight reel'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SignalBuilder(
+                      signal: _player.position,
+                      builder: (context, pos, _) => MarkerWaveform(
+                        levels: s.levels,
+                        levelIntervalMs: s.levelIntervalMs,
+                        durationMs: s.durationMs,
+                        positionMs: pos.inMilliseconds,
+                        markers: markers,
+                        selectedMs: _selectedMs,
+                        onSeek: _audioAvailable ? _seek : null,
                       ),
                     ),
-                  if (s.mode.isScripted && ReferenceVoice.ttsSupported) ...[
-                    const Divider(height: 24),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SignalBuilder(
-                            signal: _reference.speaking,
-                            builder: (context, speaking, _) => OutlinedButton.icon(
-                              onPressed: _playOriginal,
-                              icon: Icon(speaking ? Icons.stop_rounded : Icons.record_voice_over_outlined),
-                              label: Text(speaking ? 'Stop' : 'Play original'),
+                    const SizedBox(height: 8),
+                    _PlayerControls(
+                      player: _player,
+                      durationMs: s.durationMs,
+                      enabled: _audioAvailable,
+                    ),
+                    if (_audioChecked && !_audioAvailable)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          appState.audioStore.persistsAudio
+                              ? "The audio isn't on this device. Recordings stay on the device that made them."
+                              : 'In the web version, audio is kept only until the page is reloaded. Feedback is saved.',
+                          style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                        ),
+                      ),
+                    if (s.mode.isScripted && ReferenceVoice.ttsSupported) ...[
+                      const Divider(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SignalBuilder(
+                              signal: _reference.speaking,
+                              builder: (context, speaking, _) => OutlinedButton.icon(
+                                onPressed: _playOriginal,
+                                icon: Icon(speaking ? Icons.stop_rounded : Icons.record_voice_over_outlined),
+                                label: Text(speaking ? 'Stop' : 'Play original'),
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: FilledButton.tonalIcon(
-                            onPressed: _audioAvailable
-                                ? () async {
-                                    await _reference.stop();
-                                    await _player.seek(Duration.zero);
-                                    await _player.play();
-                                  }
-                                : null,
-                            icon: const Icon(Icons.person_outline_rounded),
-                            label: const Text('Play mine'),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: FilledButton.tonalIcon(
+                              onPressed: _audioAvailable
+                                  ? () async {
+                                      await _reference.stop();
+                                      await _player.seek(Duration.zero);
+                                      await _player.play();
+                                    }
+                                  : null,
+                              icon: const Icon(Icons.person_outline_rounded),
+                              label: const Text('Play mine'),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
+                    if (a.markers.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _MarkerLegend(
+                        markers: a.markers,
+                        hidden: _hidden,
+                        onToggle: (t) => setState(() {
+                          _hidden = {..._hidden};
+                          if (!_hidden.remove(t)) _hidden.add(t);
+                        }),
+                      ),
+                    ],
                   ],
-                  if (a.markers.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    _MarkerLegend(
-                      markers: a.markers,
-                      hidden: _hidden,
-                      onToggle: (t) => setState(() {
-                        _hidden = {..._hidden};
-                        if (!_hidden.remove(t)) _hidden.add(t);
-                      }),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          if (!noSpeech && s.mode.isScripted && a.script.isNotEmpty) ...[
-            const SectionHeader('Script check'),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: ScriptComparisonView(results: a.script, onTapWord: _jumpTo),
-              ),
-            ),
-          ],
-          if (!noSpeech) ...[
-            SectionHeader(s.mode.isScripted ? 'What we heard' : 'Transcript'),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: SignalBuilder(
-                  signal: _player.position,
-                  builder: (context, pos, _) => TranscriptView(
-                    words: a.words,
-                    positionMs: _player.playing.value ? pos.inMilliseconds : -1,
-                    onTapWord: _jumpTo,
-                  ),
                 ),
               ),
             ),
-          ],
-          if (markers.isNotEmpty) ...[
-            SectionHeader('Moments (${markers.length})'),
-            Card(
-              child: Column(
-                children: [
-                  for (final m in markers.take(40)) _MomentTile(marker: m, onTap: () => _jumpTo(m.atMs)),
-                ],
+            if (!noSpeech && s.mode.isScripted && a.script.isNotEmpty) ...[
+              const SectionHeader('Script check'),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: ScriptComparisonView(results: a.script, onTapWord: _jumpTo),
+                ),
               ),
+            ],
+            if (!noSpeech) ...[
+              SectionHeader(s.mode.isScripted ? 'What we heard' : 'Transcript'),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: SignalBuilder(
+                    signal: _player.position,
+                    builder: (context, pos, _) => TranscriptView(
+                      words: a.words,
+                      positionMs: _player.playing.value ? pos.inMilliseconds : -1,
+                      onTapWord: _jumpTo,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (markers.isNotEmpty) ...[
+              SectionHeader('Moments (${markers.length})'),
+              Card(
+                child: Column(
+                  children: [
+                    for (final m in markers.take(40)) _MomentTile(marker: m, onTap: () => _jumpTo(m.atMs)),
+                  ],
+                ),
+              ),
+            ],
+          ],
+          end: [
+            _CoachingColumn(
+              sessionId: widget.sessionId,
+              tips: a.tips,
+              onJump: _audioAvailable ? _jumpTo : null,
+              // Beside the score card on wide screens, so no gap above.
+              firstHeaderTop: wide ? 0 : 28,
             ),
           ],
-          _SmartTipsSection(sessionId: widget.sessionId, onJump: _audioAvailable ? _jumpTo : null),
-          const SectionHeader('Recovery coach'),
-          CoachSection(tips: a.tips, onJump: _audioAvailable ? _jumpTo : null),
-        ],
+          bottom: const [],
+          narrow: null,
+        ),
       ),
       bottomNavigationBar: _ActionBar(
         onNextParagraph: s.mode == PracticeMode.reading ? _nextParagraph : null,
@@ -472,8 +484,15 @@ class _SubScore extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(label, style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant)),
-              const Spacer(),
+              // Shrinks rather than overflows with large text sizes.
+              Expanded(
+                child: Text(
+                  label,
+                  style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
               Text('$value', style: context.text.labelLarge),
             ],
           ),
@@ -605,112 +624,120 @@ class _MomentTile extends StatelessWidget {
   }
 }
 
-/// Personal tips from the on-device language model: progress while it
-/// works, the tips once written, and an offer for takes that never had them
-/// (recorded before smart tips were on). Nothing at all where smart tips
-/// aren't set up, or for takes they don't apply to.
-class _SmartTipsSection extends StatelessWidget {
-  const _SmartTipsSection({required this.sessionId, this.onJump});
+/// The coaching for a take: personal tips from the on-device language model
+/// (when there are any, or they're being written), then the Recovery coach.
+/// [firstHeaderTop] is the gap above whichever header comes first.
+class _CoachingColumn extends StatelessWidget {
+  const _CoachingColumn({required this.sessionId, required this.tips, this.onJump, this.firstHeaderTop = 28});
 
   final int sessionId;
+
+  /// The rule-based coach's tips.
+  final List<CoachTip> tips;
   final ValueChanged<int>? onJump;
+  final double firstHeaderTop;
 
   @override
   Widget build(BuildContext context) {
+    Widget column(Widget? personal) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (personal != null) ...[SectionHeader('Personal tips', top: firstHeaderTop), personal],
+        SectionHeader('Recovery coach', top: personal == null ? firstHeaderTop : 28),
+        CoachSection(tips: tips, onJump: onJump),
+      ],
+    );
     final service = appState.smartTips;
-    if (service == null) return const SizedBox.shrink();
+    if (service == null) return column(null);
     return SignalConsumer(
       signals: [appState.sessions, appState.settings, service.jobs, service.model.status],
-      builder: (context, _) {
-        final s = appState.sessionById(sessionId);
-        final a = s?.analysis;
-        if (s == null || a == null) return const SizedBox.shrink();
-        final job = service.jobs.value[sessionId];
-        final muted = context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant);
-
-        Widget section(Widget child) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [const SectionHeader('Personal tips'), child],
-        );
-
-        if (job == null && a.smartTipsBy != null) {
-          if (a.smartTips.isEmpty) {
-            return section(Text('Smart tips had nothing to add for this take; the coach tips below cover it.',
-                style: muted));
-          }
-          return section(Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              CoachSection(tips: a.smartTips, onJump: onJump, smart: true),
-              Text(
-                'Written on this device by ${a.smartTipsBy} from the words it heard. AI can get things wrong, so '
-                'trust your own ear too.',
-                style: muted,
-              ),
-            ],
-          ));
-        }
-
-        switch (job?.phase) {
-          case SmartTipsPhase.queued:
-          case SmartTipsPhase.running:
-            final running = job!.phase == SmartTipsPhase.running;
-            return section(Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Writing personal tips…', style: context.text.titleSmall),
-                          const SizedBox(height: 2),
-                          Text(
-                            running
-                                ? 'The AI model on this device is reading what you said. It takes a minute or so; '
-                                      'you can leave this screen.'
-                                : 'Waiting for another take to finish first.',
-                            style: muted,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ));
-          case SmartTipsPhase.failed:
-            return section(InfoBanner(
-              icon: Icons.error_outline_rounded,
-              color: context.colors.error,
-              title: "Couldn't write personal tips",
-              text: job!.error ?? 'Something went wrong.',
-              action: TextButton.icon(
-                onPressed: () => unawaited(appState.writeSmartTips(s)),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Try again'),
-              ),
-            ));
-          case null:
-            if (!appState.smartTipsOn || SmartTipsPrompt.unavailableReason(s) != null) {
-              return const SizedBox.shrink();
-            }
-            return section(InfoBanner(
-              icon: Icons.auto_awesome_outlined,
-              title: 'Get personal tips for this take',
-              text: 'The AI model on this device can read what you said and suggest one thing that worked and '
-                  'one part to say better.',
-              action: TextButton(
-                onPressed: () => unawaited(appState.writeSmartTips(s)),
-                child: const Text('Write tips'),
-              ),
-            ));
-        }
-      },
+      builder: (context, _) => column(_personalTips(context, service)),
     );
+  }
+
+  /// Progress while the model works, the tips once written, and an offer for
+  /// takes that never had them (recorded before smart tips were on). Null
+  /// where smart tips aren't set up, or for takes they don't apply to.
+  Widget? _personalTips(BuildContext context, SmartTipsService service) {
+    final s = appState.sessionById(sessionId);
+    final a = s?.analysis;
+    if (s == null || a == null) return null;
+    final job = service.jobs.value[sessionId];
+    final muted = context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant);
+
+    if (job == null && a.smartTipsBy != null) {
+      if (a.smartTips.isEmpty) {
+        return Text('Smart tips had nothing to add for this take; the coach tips below cover it.', style: muted);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CoachSection(tips: a.smartTips, onJump: onJump, smart: true),
+          Text(
+            'Written on this device by ${a.smartTipsBy} from the words it heard. AI can get things wrong, so '
+            'trust your own ear too.',
+            style: muted,
+          ),
+        ],
+      );
+    }
+
+    switch (job?.phase) {
+      case SmartTipsPhase.queued:
+      case SmartTipsPhase.running:
+        final running = job!.phase == SmartTipsPhase.running;
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Writing personal tips…', style: context.text.titleSmall),
+                      const SizedBox(height: 2),
+                      Text(
+                        running
+                            ? 'The AI model on this device is reading what you said. It takes a minute or so; '
+                                  'you can leave this screen.'
+                            : 'Waiting for another take to finish first.',
+                        style: muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      case SmartTipsPhase.failed:
+        return InfoBanner(
+          icon: Icons.error_outline_rounded,
+          color: context.colors.error,
+          title: "Couldn't write personal tips",
+          text: job!.error ?? 'Something went wrong.',
+          action: TextButton.icon(
+            onPressed: () => unawaited(appState.writeSmartTips(s)),
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text('Try again'),
+          ),
+        );
+      case null:
+        if (!appState.smartTipsOn || SmartTipsPrompt.unavailableReason(s) != null) return null;
+        return InfoBanner(
+          icon: Icons.auto_awesome_outlined,
+          title: 'Get personal tips for this take',
+          text: 'The AI model on this device can read what you said and suggest one thing that worked and '
+              'one part to say better.',
+          action: TextButton(
+            onPressed: () => unawaited(appState.writeSmartTips(s)),
+            child: const Text('Write tips'),
+          ),
+        );
+    }
   }
 }
 

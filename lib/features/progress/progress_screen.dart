@@ -34,33 +34,47 @@ class _ProgressScreenState extends State<ProgressScreen> {
             final sessions = state.sessions.value;
             final streak = state.streak.value;
             final stats = ProgressStats.compute(sessions, state.now(), _period);
-            return PageBody(
-              children: [
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(child: Text('Progress', style: context.text.headlineMedium)),
-                    SegmentedButton<int>(
-                      segments: const [
-                        ButtonSegment(value: 7, label: Text('7 days')),
-                        ButtonSegment(value: 30, label: Text('30 days')),
-                      ],
-                      selected: {_period},
-                      showSelectedIcon: false,
-                      onSelectionChanged: (s) => setState(() => _period = s.first),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _StreakCard(streak: streak, today: state.today.value),
-                if (sessions.isEmpty)
-                  EmptyState(
-                    title: 'No practice yet',
-                    message: 'Finish your first drill and your trends will appear here.',
-                    action: 'Go to today\'s plan',
-                    onAction: () => context.go(Routes.today),
-                  )
-                else ...[
+            return AdaptivePageBody(
+              startFlex: 2,
+              endFlex: 3,
+              builder: (context, wide) {
+                final top = <Widget>[
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(child: Text('Progress', style: context.text.headlineMedium)),
+                      SegmentedButton<int>(
+                        segments: const [
+                          ButtonSegment(value: 7, label: Text('7 days')),
+                          ButtonSegment(value: 30, label: Text('30 days')),
+                        ],
+                        selected: {_period},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (s) => setState(() => _period = s.first),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ];
+                final streakCard = _StreakCard(streak: streak, today: state.today.value);
+                if (sessions.isEmpty) {
+                  return (
+                    top: top,
+                    start: [
+                      streakCard,
+                      EmptyState(
+                        title: 'No practice yet',
+                        message: 'Finish your first drill and your trends will appear here.',
+                        action: 'Go to today\'s plan',
+                        onAction: () => context.go(Routes.today),
+                      ),
+                    ],
+                    end: const <Widget>[],
+                    bottom: const <Widget>[],
+                    narrow: null,
+                  );
+                }
+                final summary = <Widget>[
                   const SectionHeader('Summary'),
                   MetricGrid(children: [
                     MetricTile(
@@ -92,7 +106,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
                       color: context.echo.marker(MarkerType.filler),
                     ),
                   ]),
-                  const SectionHeader('Score'),
+                ];
+                final charts = <Widget>[
+                  // Beside the streak card on wide screens, so no gap above.
+                  SectionHeader('Score', top: wide ? 0 : 28),
                   _ChartCard(
                     child: _LineChart(
                       days: stats.days,
@@ -128,6 +145,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   ),
                   const SectionHeader('Minutes practiced'),
                   _ChartCard(child: _MinutesChart(days: stats.days)),
+                ];
+                final byType = <Widget>[
                   const SectionHeader('By practice type'),
                   Card(
                     child: Padding(
@@ -150,8 +169,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     icon: const Icon(Icons.history_rounded),
                     label: Text('All recordings (${sessions.length})'),
                   ),
-                ],
-              ],
+                ];
+                return (
+                  top: top,
+                  start: [streakCard, ...summary, ...byType],
+                  end: charts,
+                  bottom: const <Widget>[],
+                  // Phones keep the charts before the per-type counts.
+                  narrow: [...top, streakCard, ...summary, ...charts, ...byType],
+                );
+              },
             );
           },
         ),

@@ -42,6 +42,86 @@ class PageBody extends StatelessWidget {
   }
 }
 
+/// Max content width when a page splits into two columns.
+const double kMaxWideContentWidth = 1200;
+
+/// Content at least this wide (beside any navigation) gets two columns.
+const double kTwoColumnMinWidth = 840;
+
+/// Where a page's sections go: [top] spans the page, [start] and [end] sit
+/// side by side on wide screens, and [bottom] spans the page again. On
+/// narrow screens everything stacks in [narrow] order (by default top,
+/// start, end, bottom).
+typedef PageColumns = ({
+  List<Widget> top,
+  List<Widget> start,
+  List<Widget> end,
+  List<Widget> bottom,
+  List<Widget>? narrow,
+});
+
+/// A [PageBody] that splits into two columns when there's room, so wide
+/// windows show more at once instead of one narrow strip.
+///
+/// [builder] says where each section goes; `wide` lets it adjust spacing
+/// (e.g. the first header of a column needs no gap above it).
+class AdaptivePageBody extends StatelessWidget {
+  const AdaptivePageBody({super.key, required this.builder, this.startFlex = 3, this.endFlex = 2, this.controller});
+
+  final PageColumns Function(BuildContext context, bool wide) builder;
+  final int startFlex;
+  final int endFlex;
+  final ScrollController? controller;
+
+  /// Columns for this width, ignoring navigation beside the page.
+  static bool isWide(double contentWidth) => contentWidth >= kTwoColumnMinWidth;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final wide = isWide(c.maxWidth);
+      final cols = builder(context, wide);
+      if (!wide || cols.end.isEmpty) {
+        return PageBody(
+          controller: controller,
+          children: cols.narrow ?? [...cols.top, ...cols.start, ...cols.end, ...cols.bottom],
+        );
+      }
+      Widget column(List<Widget> children) =>
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
+      return ListView(
+        controller: controller,
+        padding: EdgeInsets.zero,
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: kMaxWideContentWidth),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(32, 8, 32, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ...cols.top,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: startFlex, child: column(cols.start)),
+                        const SizedBox(width: 28),
+                        Expanded(flex: endFlex, child: column(cols.end)),
+                      ],
+                    ),
+                    ...cols.bottom,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
 /// Centres and width-limits non-scrolling content.
 class ContentWidth extends StatelessWidget {
   const ContentWidth({super.key, required this.child, this.maxWidth = kMaxContentWidth});
