@@ -47,6 +47,9 @@ void main() {
       Future<void> shot(String label) async {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 1100));
+        // Settles work started by the first frame (e.g. the smart tips
+        // device check), so screens show their finished state.
+        await tester.pump();
         await expectLater(
           find.byType(MaterialApp),
           matchesGoldenFile(Uri.file('$outDir/${name}_$label.png')),

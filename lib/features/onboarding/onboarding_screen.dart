@@ -51,60 +51,110 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     await state.updateSettings((s) => s.copyWith(onboardingDone: true));
   }
 
+  void _back() => _pages.previousPage(duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+
+  /// Windows this size get the two-pane card; smaller ones the phone layout.
+  static bool _isWide(Size s) => s.width >= 840 && s.height >= 560;
+
   @override
   Widget build(BuildContext context) {
+    final wide = _isWide(MediaQuery.sizeOf(context));
+    final pages = PageView(
+      controller: _pages,
+      onPageChanged: (i) => setState(() => _page = i),
+      children: [
+        // On wide windows the art sits in its own panel instead.
+        _PageFrame(art: wide ? null : const _IntroArt(), title: _IntroArt.title, body: _IntroArt.body),
+        _PageFrame(art: wide ? null : const _HabitArt(), title: _HabitArt.title, body: _HabitArt.body),
+        _SetupPage(
+          accent: _accent,
+          onAccent: (a) => setState(() => _accent = a),
+          reminders: _reminders,
+          onReminders: (v) => setState(() => _reminders = v),
+          time: _time,
+          onTime: (t) => setState(() => _time = t),
+          remindersSupported: appState.reminders.supported,
+          horizontalPadding: wide ? 36 : 20,
+        ),
+      ],
+    );
+    final controls = Row(
+      children: [
+        for (var i = 0; i < 3; i++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 250),
+            margin: const EdgeInsets.only(right: 6),
+            width: i == _page ? 22 : 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: i == _page ? context.colors.primary : context.colors.outlineVariant,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        const Spacer(),
+        // A mouse can't swipe back, so wide windows get a button for it.
+        if (wide && _page > 0) ...[
+          TextButton(onPressed: _finishing ? null : _back, child: const Text('Back')),
+          const SizedBox(width: 8),
+        ],
+        FilledButton(
+          onPressed: _finishing ? null : _next,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(_page < 2 ? 'Next' : 'Start practicing'),
+          ),
+        ),
+      ],
+    );
+
+    if (!wide) {
+      return Scaffold(
+        body: SafeArea(
+          child: ContentWidth(
+            maxWidth: 560,
+            child: Column(
+              children: [
+                Expanded(child: pages),
+                Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 20), child: controls),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: SafeArea(
-        child: ContentWidth(
-          maxWidth: 560,
-          child: Column(
-            children: [
-              Expanded(
-                child: PageView(
-                  controller: _pages,
-                  onPageChanged: (i) => setState(() => _page = i),
-                  children: [
-                    _IntroPage(),
-                    _HabitPage(),
-                    _SetupPage(
-                      accent: _accent,
-                      onAccent: (a) => setState(() => _accent = a),
-                      reminders: _reminders,
-                      onReminders: (v) => setState(() => _reminders = v),
-                      time: _time,
-                      onTime: (t) => setState(() => _time = t),
-                      remindersSupported: appState.reminders.supported,
-                    ),
-                  ],
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              // Tall enough for the whole setup form; shorter windows scroll it.
+              constraints: const BoxConstraints(maxWidth: 1000, maxHeight: 720),
+              child: Card(
+                margin: EdgeInsets.zero,
+                clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  side: BorderSide(color: context.colors.outlineVariant),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (var i = 0; i < 3; i++)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 250),
-                        margin: const EdgeInsets.only(right: 6),
-                        width: i == _page ? 22 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: i == _page ? context.colors.primary : context.colors.outlineVariant,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    const Spacer(),
-                    FilledButton(
-                      onPressed: _finishing ? null : _next,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(_page < 2 ? 'Next' : 'Start practicing'),
+                    Expanded(flex: 5, child: _ArtPanel(page: _page)),
+                    Expanded(
+                      flex: 6,
+                      child: Column(
+                        children: [
+                          Expanded(child: pages),
+                          Padding(padding: const EdgeInsets.fromLTRB(36, 8, 36, 28), child: controls),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -112,17 +162,58 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-class _IntroPage extends StatelessWidget {
+/// The left half of the wide onboarding card: a tinted panel whose art
+/// follows the step.
+class _ArtPanel extends StatelessWidget {
+  const _ArtPanel({required this.page});
+  final int page;
+
   @override
-  Widget build(BuildContext context) => _PageFrame(
-    art: const EchoMark(size: 200),
-    title: 'Hear how you really sound',
-    body: 'Just Echo records you, plays it back, and marks exactly where you '
-        'stumbled, rushed or reached for an "um". Then it shows you how to recover.',
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          context.colors.primaryContainer.withValues(alpha: 0.75),
+          context.colors.primaryContainer.withValues(alpha: 0.25),
+        ],
+      ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(40),
+      child: Center(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 300),
+          child: switch (page) {
+            0 => const _IntroArt(key: ValueKey(0)),
+            1 => const _HabitArt(key: ValueKey(1)),
+            _ => const _SetupArt(key: ValueKey(2)),
+          },
+        ),
+      ),
+    ),
   );
 }
 
-class _HabitPage extends StatelessWidget {
+class _IntroArt extends StatelessWidget {
+  const _IntroArt({super.key});
+
+  static const title = 'Hear how you really sound';
+  static const body = 'Just Echo records you, plays it back, and marks exactly where you '
+      'stumbled, rushed or reached for an "um". Then it shows you how to recover.';
+
+  @override
+  Widget build(BuildContext context) => const EchoMark(size: 200);
+}
+
+class _HabitArt extends StatelessWidget {
+  const _HabitArt({super.key});
+
+  static const title = 'Five minutes a day';
+  static const body = 'Each day you get a quick warm-up plan. Perfect before meetings, '
+      'interviews or presentations.';
+
   @override
   Widget build(BuildContext context) {
     Widget row(PracticeMode mode, String text) => Padding(
@@ -143,20 +234,37 @@ class _HabitPage extends StatelessWidget {
         ],
       ),
     );
-    return _PageFrame(
-      art: Column(
-        children: [
-          row(PracticeMode.pronunciation, 'Repeat after a clear voice'),
-          row(PracticeMode.pacing, 'Mimic great speeches and conversations'),
-          row(PracticeMode.eli5, 'Explain a big idea in 60 seconds'),
-          row(PracticeMode.journal, 'Talk freely about your day'),
-        ],
-      ),
-      title: 'Five minutes a day',
-      body: 'Each day you get a quick warm-up plan. Perfect before meetings, '
-          'interviews or presentations.',
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row(PracticeMode.pronunciation, 'Repeat after a clear voice'),
+        row(PracticeMode.pacing, 'Mimic great speeches and conversations'),
+        row(PracticeMode.eli5, 'Explain a big idea in 60 seconds'),
+        row(PracticeMode.journal, 'Talk freely about your day'),
+      ],
     );
   }
+}
+
+/// Wide windows only: the setup step's form fills the right half, so the
+/// panel shows the brand.
+class _SetupArt extends StatelessWidget {
+  const _SetupArt({super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const EchoMark(size: 160, animate: false),
+      const SizedBox(height: 20),
+      Text('Just Echo', style: context.text.headlineSmall),
+      const SizedBox(height: 4),
+      Text(
+        'Your daily voice gym',
+        style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant),
+      ),
+    ],
+  );
 }
 
 class _SetupPage extends StatelessWidget {
@@ -168,8 +276,11 @@ class _SetupPage extends StatelessWidget {
     required this.time,
     required this.onTime,
     required this.remindersSupported,
+    this.horizontalPadding = 20,
   });
 
+  /// Lines the form up with the controls under it.
+  final double horizontalPadding;
   final Accent accent;
   final ValueChanged<Accent> onAccent;
   final bool reminders;
@@ -180,7 +291,7 @@ class _SetupPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
+    padding: EdgeInsets.fromLTRB(horizontalPadding, 32, horizontalPadding, 16),
     children: [
       Text('Set up your coach', style: context.text.headlineMedium),
       const SizedBox(height: 8),
@@ -279,24 +390,29 @@ class _ChoiceCard extends StatelessWidget {
   );
 }
 
+/// One onboarding step: art (unless the wide layout shows it beside), a
+/// title and a paragraph, centred in the space.
 class _PageFrame extends StatelessWidget {
   const _PageFrame({required this.art, required this.title, required this.body});
-  final Widget art;
+  final Widget? art;
   final String title;
   final String body;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+      // Without art this is the wide card's text pane: match its controls.
+      padding: art == null ? const EdgeInsets.fromLTRB(36, 24, 36, 16) : const EdgeInsets.fromLTRB(24, 24, 24, 16),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: c.maxHeight - 40),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(child: art),
-            const SizedBox(height: 36),
+            if (art != null) ...[
+              Center(child: art),
+              const SizedBox(height: 36),
+            ],
             Text(title, style: context.text.headlineMedium),
             const SizedBox(height: 10),
             Text(body, style: context.text.bodyLarge?.copyWith(color: context.colors.onSurfaceVariant)),
