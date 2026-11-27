@@ -17,6 +17,9 @@ on-device and no account is needed; cloud backup and sync are optional.
   restarts, unclear/rushed/missed words), transcript, and moments list.
 - **Recovery Coach**: rule-based tips with transitional phrases for freezes
   and restarts, plus filler, pace, clarity and jargon advice.
+- **Smart tips** (optional): after ELI5 and Journal takes, a small language
+  model on the device quotes one part to say better (with a rewrite) and one
+  thing that worked.
 - **Habits**: streaks, a 5-minute daily plan, progress charts, daily reminders.
 
 ## Analysis engine: what is real today
@@ -32,6 +35,9 @@ loudness envelope -> voice activity (pauses, freezes)       real
                      unclear, jargon)
                   -> script alignment + scoring              real
                   -> CoachEngine (RuleBasedCoach)            real
+then, in the background:
+                  -> SmartTipsService (on-device LLM)        real once its model is
+                                                             downloaded; optional
 ```
 
 Speech recognition runs on the device with sherpa-onnx and a 75 MB Zipformer
@@ -41,7 +47,11 @@ leaves the device. Until then, and on the web, `AutoTranscriber` falls back to
 real recording, and results are labelled "Preview analysis". How the model
 was chosen, and how to test or re-host it: `docs/speech-recognition.md`.
 
-An optional on-device LLM coach (e.g. Gemma) can implement `CoachEngine`.
+**Smart tips** (optional) run after analysis, so results never wait: a
+1.3 GB language model (Qwen3.5 2B, Apache-2.0), downloaded in Settings on
+devices that pass a memory and storage check, runs on the device with
+llama.cpp (llamadart) and writes two tips grounded in the transcript. How it
+works, the model choice and the device rules: `docs/smart-tips.md`.
 
 ## Stack
 
@@ -72,8 +82,11 @@ flutter run -d windows    # or chrome, an Android device, etc.
 flutter test
 ```
 
+- **Minimum OS**: iOS 16.4 and macOS 14 (llamadart, for smart tips).
 - **Windows**: flutter_tts needs `nuget.exe` on PATH to build
   (`winget install Microsoft.NuGet`).
+- **First build** downloads llama.cpp for the target (llamadart's build hook);
+  no C++ toolchain is needed.
 - **Web**: recording, playback and drills work; audio is kept only until the
   page reloads (feedback and history persist). Reminders are not available.
 - **Linux**: no reference voice yet (flutter_tts has no Linux support).

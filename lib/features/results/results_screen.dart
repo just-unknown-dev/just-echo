@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
@@ -15,6 +17,8 @@ import '../../services/analysis/script_markup.dart';
 import '../../services/analysis/text_utils.dart';
 import '../../services/audio/playback_controller.dart';
 import '../../services/audio/reference_voice.dart';
+import '../../services/coach/smart/smart_tips_prompt.dart';
+import '../../services/coach/smart/smart_tips_service.dart';
 import 'coach_section.dart';
 import 'transcript_views.dart';
 
@@ -284,6 +288,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
               ),
             ),
           ],
+          _SmartTipsSection(sessionId: widget.sessionId, onJump: _audioAvailable ? _jumpTo : null),
           const SectionHeader('Recovery coach'),
           CoachSection(tips: a.tips, onJump: _audioAvailable ? _jumpTo : null),
         ],
@@ -596,6 +601,115 @@ class _MomentTile extends StatelessWidget {
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
+    );
+  }
+}
+
+/// Personal tips from the on-device language model: progress while it
+/// works, the tips once written, and an offer for takes that never had them
+/// (recorded before smart tips were on). Nothing at all where smart tips
+/// aren't set up, or for takes they don't apply to.
+class _SmartTipsSection extends StatelessWidget {
+  const _SmartTipsSection({required this.sessionId, this.onJump});
+
+  final int sessionId;
+  final ValueChanged<int>? onJump;
+
+  @override
+  Widget build(BuildContext context) {
+    final service = appState.smartTips;
+    if (service == null) return const SizedBox.shrink();
+    return SignalConsumer(
+      signals: [appState.sessions, appState.settings, service.jobs, service.model.status],
+      builder: (context, _) {
+        final s = appState.sessionById(sessionId);
+        final a = s?.analysis;
+        if (s == null || a == null) return const SizedBox.shrink();
+        final job = service.jobs.value[sessionId];
+        final muted = context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant);
+
+        Widget section(Widget child) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [const SectionHeader('Personal tips'), child],
+        );
+
+        if (job == null && a.smartTipsBy != null) {
+          if (a.smartTips.isEmpty) {
+            return section(Text('Smart tips had nothing to add for this take; the coach tips below cover it.',
+                style: muted));
+          }
+          return section(Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CoachSection(tips: a.smartTips, onJump: onJump, smart: true),
+              Text(
+                'Written on this device by ${a.smartTipsBy} from the words it heard. AI can get things wrong, so '
+                'trust your own ear too.',
+                style: muted,
+              ),
+            ],
+          ));
+        }
+
+        switch (job?.phase) {
+          case SmartTipsPhase.queued:
+          case SmartTipsPhase.running:
+            final running = job!.phase == SmartTipsPhase.running;
+            return section(Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Writing personal tips…', style: context.text.titleSmall),
+                          const SizedBox(height: 2),
+                          Text(
+                            running
+                                ? 'The AI model on this device is reading what you said. It takes a minute or so; '
+                                      'you can leave this screen.'
+                                : 'Waiting for another take to finish first.',
+                            style: muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ));
+          case SmartTipsPhase.failed:
+            return section(InfoBanner(
+              icon: Icons.error_outline_rounded,
+              color: context.colors.error,
+              title: "Couldn't write personal tips",
+              text: job!.error ?? 'Something went wrong.',
+              action: TextButton.icon(
+                onPressed: () => unawaited(appState.writeSmartTips(s)),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Try again'),
+              ),
+            ));
+          case null:
+            if (!appState.smartTipsOn || SmartTipsPrompt.unavailableReason(s) != null) {
+              return const SizedBox.shrink();
+            }
+            return section(InfoBanner(
+              icon: Icons.auto_awesome_outlined,
+              title: 'Get personal tips for this take',
+              text: 'The AI model on this device can read what you said and suggest one thing that worked and '
+                  'one part to say better.',
+              action: TextButton(
+                onPressed: () => unawaited(appState.writeSmartTips(s)),
+                child: const Text('Write tips'),
+              ),
+            ));
+        }
+      },
     );
   }
 }

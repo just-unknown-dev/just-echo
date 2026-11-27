@@ -6,10 +6,13 @@ import '../../services/analysis/text_utils.dart';
 
 /// Recovery Coach and other tips, each with phrases to try.
 class CoachSection extends StatelessWidget {
-  const CoachSection({super.key, required this.tips, this.onJump});
+  const CoachSection({super.key, required this.tips, this.onJump, this.smart = false});
 
   final List<CoachTip> tips;
   final ValueChanged<int>? onJump;
+
+  /// Written by the on-device language model (smart tips).
+  final bool smart;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -18,16 +21,17 @@ class CoachSection extends StatelessWidget {
       for (final tip in tips)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: _TipCard(tip: tip, onJump: onJump),
+          child: _TipCard(tip: tip, onJump: onJump, smart: smart),
         ),
     ],
   );
 }
 
 class _TipCard extends StatelessWidget {
-  const _TipCard({required this.tip, this.onJump});
+  const _TipCard({required this.tip, this.onJump, this.smart = false});
   final CoachTip tip;
   final ValueChanged<int>? onJump;
+  final bool smart;
 
   Color _color(BuildContext context) => switch (tip.kind) {
     TipKind.praise => context.echo.success,
@@ -61,8 +65,20 @@ class _TipCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(tip.kind.label.toUpperCase(),
-                          style: context.text.labelSmall?.copyWith(color: c, letterSpacing: 0.8, fontWeight: FontWeight.w700)),
+                      Row(
+                        children: [
+                          Text(tip.kind.label.toUpperCase(),
+                              style: context.text.labelSmall?.copyWith(color: c, letterSpacing: 0.8, fontWeight: FontWeight.w700)),
+                          if (smart) ...[
+                            const SizedBox(width: 6),
+                            Icon(Icons.auto_awesome_rounded, size: 12, color: context.colors.primary),
+                            const SizedBox(width: 2),
+                            Text('SMART TIP',
+                                style: context.text.labelSmall?.copyWith(
+                                    color: context.colors.primary, letterSpacing: 0.8, fontWeight: FontWeight.w700)),
+                          ],
+                        ],
+                      ),
                       Text(tip.title, style: context.text.titleMedium),
                     ],
                   ),
@@ -76,6 +92,24 @@ class _TipCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
+            if (tip.quote != null) ...[
+              Text('You said', style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                decoration: BoxDecoration(
+                  border: Border(left: BorderSide(color: c.withValues(alpha: 0.6), width: 3)),
+                ),
+                child: Text(
+                  '"${tip.quote}"',
+                  style: context.text.bodyMedium?.copyWith(
+                    fontStyle: FontStyle.italic,
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
             Text(tip.body, style: context.text.bodyMedium),
             if (tip.phrases.isNotEmpty) ...[
               const SizedBox(height: 12),

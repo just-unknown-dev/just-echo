@@ -6,7 +6,7 @@ library;
 
 import '../../app/app_info.dart';
 
-const privacyPolicyUpdated = '27 October 2026';
+const privacyPolicyUpdated = '28 November 2026';
 
 class PolicySection {
   const PolicySection(this.heading, this.paragraphs);
@@ -60,6 +60,10 @@ const privacyPolicy = <PolicySection>[
     '• Reference voice: drills are read aloud by your device\'s text-to-speech engine, under that engine\'s own '
         'settings.',
     '• Reminders: daily reminders are scheduled on your device. No server is involved.',
+    '• Optional downloads: the speech recognition model and the smart tips AI model are downloaded from Hugging '
+        'Face only when you ask for them in Settings. As with any download, Hugging Face sees your IP address; no '
+        'recordings or personal data are sent. Both models run on your device, and smart tips are written there '
+        'from what you said.',
   ]),
   PolicySection('Keeping and deleting your data', [
     'Data on your device is kept until you delete it in the app or uninstall the app.',

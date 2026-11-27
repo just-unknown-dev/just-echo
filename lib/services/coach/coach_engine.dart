@@ -32,8 +32,9 @@ class CoachResult {
 
 /// Writes coaching feedback from an analysis.
 ///
-/// v1 uses [RuleBasedCoach]. An optional on-device language model can
-/// implement this interface later for more personal tips.
+/// The app uses [RuleBasedCoach], which is instant, so results never wait.
+/// Smart tips from the optional on-device language model come afterwards,
+/// in the background (see SmartTipsService), rather than through here.
 abstract class CoachEngine {
   String get name;
   Future<CoachResult> coach(CoachInput input);

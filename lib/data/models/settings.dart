@@ -26,7 +26,9 @@ class AppSettings {
   /// Shadowing drills: play the reference while recording (needs headphones).
   final bool shadowAlong;
 
-  /// Optional on-device LLM tips (not available in v1).
+  /// Smart tips: after free-speech takes, an on-device language model
+  /// writes personal tips (once its model is downloaded). Per device, since
+  /// the model is; never synced.
   final bool smartTips;
 
   /// When the synced preferences (accent, theme, shadow along) last changed.
