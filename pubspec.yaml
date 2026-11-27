@@ -65,6 +65,13 @@ dependencies:
   sherpa_onnx: 1.13.8
   crypto: ^3.0.7
   ffi: ^2.2.0
+  # Optional on-device smart tips (llama.cpp). Needs iOS 16.4+ and macOS 14+.
+  # The Apple companion links llama.cpp through SwiftPM (with its privacy
+  # manifest); it must share llamadart's MAJOR.MINOR, so upgrade both together.
+  llamadart: ^0.22.0
+  llamadart_llama_cpp_flutter: ^0.22.0
+  # RAM and free storage, checked before the smart tips download.
+  device_info_plus: ^13.3.0
 
 dev_dependencies:
   flutter_test:
@@ -84,6 +91,21 @@ dev_dependencies:
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
+
+# Native code the llamadart build hook bundles. Only GGUF models (llama.cpp)
+# are used, so LiteRT-LM is left out. Android runs llama.cpp on the CPU
+# (its Vulkan path is experimental), so the Vulkan module is left out there.
+# Run `flutter clean` after changing these.
+hooks:
+  user_defines:
+    llamadart:
+      llamadart_native_runtimes: [llama_cpp]
+      llamadart_native_backends:
+        platforms:
+          android-arm64:
+            backends: [cpu]
+          android-x64:
+            backends: [cpu]
 
 # The following section is specific to Flutter packages.
 flutter:

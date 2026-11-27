@@ -8,6 +8,7 @@ import '../../app/app_info.dart';
 import '../../app/demo_data.dart';
 import '../../app/router.dart';
 import 'account_section.dart';
+import 'smart_tips_tile.dart';
 import 'speech_model_tile.dart';
 import '../../app/services.dart';
 import '../../core/theme.dart';
@@ -172,17 +173,7 @@ class SettingsScreen extends StatelessWidget {
                       subtitle: Text(state.analyzer.coach.name),
                     ),
                     const Divider(indent: 16, endIndent: 16),
-                    const SwitchListTile(
-                      secondary: Icon(Icons.auto_awesome_outlined),
-                      value: false,
-                      onChanged: null,
-                      title: Text('Smart tips (optional download)'),
-                      subtitle: Text(
-                        'Coming soon: download a small on-device AI model (about 1-2 GB) for more '
-                        'personal tips. Still fully offline and private.',
-                      ),
-                      isThreeLine: true,
-                    ),
+                    SmartTipsTile(state: state),
                   ],
                 ),
               ),

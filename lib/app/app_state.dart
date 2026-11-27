@@ -17,6 +17,8 @@ import '../services/cloud/cloud_auth.dart';
 import '../services/cloud/remote_store.dart';
 import '../services/cloud/sync_meta_store.dart';
 import '../services/cloud/sync_service.dart';
+import '../services/coach/smart/smart_tips_prompt.dart';
+import '../services/coach/smart/smart_tips_service.dart';
 import '../services/habits/habits.dart';
 import '../services/reminders/reminder_service.dart';
 
@@ -44,6 +46,7 @@ class AppState {
     required this.analyzer,
     required this.reminders,
     this.speechModel,
+    this.smartTips,
     CloudAuth? auth,
     RemoteStore? remote,
     SyncMetaStore? syncMeta,
@@ -64,6 +67,14 @@ class AppState {
 
   /// The optional on-device speech model, or null where it can't run.
   final SpeechModelManager? speechModel;
+
+  /// Optional smart tips from an on-device language model, or null where
+  /// they can't run (the web).
+  final SmartTipsService? smartTips;
+
+  /// Whether new free-speech takes get smart tips: turned on, and the model
+  /// is on this device.
+  bool get smartTipsOn => settings.value.smartTips && (smartTips?.installed ?? false);
 
   /// Sign-in. Offline until [attachCloud] swaps in the real one.
   CloudAuth get auth => _auth;
@@ -172,7 +183,11 @@ class AppState {
   void onResume() {
     refreshDay();
     if (sync?.active ?? false) unawaited(sync!.syncNow());
+    smartTips?.resume();
   }
+
+  /// When a phone app goes to the background.
+  void onPause() => unawaited(smartTips?.pause());
 
   void refreshDay() {
     final d = dayOf(_clock());
@@ -288,7 +303,44 @@ class AppState {
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     refreshDay();
     sync?.schedule();
+    // Results show straight away; smart tips arrive when the model is done.
+    if (smartTipsOn && SmartTipsPrompt.unavailableReason(saved) == null) unawaited(writeSmartTips(saved));
     return saved;
+  }
+
+  /// Has the on-device model write personal tips for [session], then saves
+  /// them into it (and syncs them, like the rest of its analysis).
+  Future<void> writeSmartTips(PracticeSession session) async {
+    final service = smartTips;
+    if (service == null || session.id == null) return;
+    final result = await service.write(session);
+    if (result == null) return;
+    // It may have been deleted, or synced from elsewhere, meanwhile.
+    final current = sessionById(session.id!);
+    final analysis = current?.analysis;
+    if (current == null || analysis == null) return;
+    final updated = current.copyWith(
+      analysis: analysis.copyWith(smartTips: result.tips, smartTipsBy: result.model),
+      updatedAt: _clock(),
+    );
+    try {
+      await sessionRepo.save(updated);
+    } catch (e) {
+      debugPrint('Could not save smart tips: $e');
+      return;
+    }
+    sessions.value = [for (final s in sessions.value) s.id == updated.id ? updated : s];
+    sync?.schedule();
+  }
+
+  /// Turns smart tips on or off for new takes.
+  Future<void> setSmartTips(bool on) => updateSettings((x) => x.copyWith(smartTips: on));
+
+  /// Deletes the smart tips model and turns smart tips off. Tips already
+  /// written stay with their takes.
+  Future<void> removeSmartTipsModel() async {
+    await setSmartTips(false);
+    await smartTips?.removeModel();
   }
 
   PracticeSession? sessionById(int id) {
@@ -312,6 +364,7 @@ class AppState {
 
   Future<void> deleteSession(PracticeSession session) async {
     if (session.id == null) return;
+    smartTips?.drop(session.id!);
     await sessionRepo.delete(session.id!);
     await audioStore.delete(session.audioRef);
     sessions.value = sessions.value.where((s) => s.id != session.id).toList();
@@ -321,6 +374,7 @@ class AppState {
   /// Deletes all practice. When signed in, the cloud copies are deleted too
   /// (on the next sync); when signed out, only this device is affected.
   Future<void> deleteAllData() async {
+    smartTips?.dropAll();
     if (sync?.active ?? false) {
       for (final s in await sessionRepo.all()) {
         if (s.id != null) await sessionRepo.delete(s.id!);

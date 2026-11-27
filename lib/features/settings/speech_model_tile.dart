@@ -4,14 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
 
 import '../../app/services.dart';
-import '../../core/theme.dart';
 import '../../services/analysis/asr/speech_model_manager.dart';
-
-/// "12.3 MB", rounded for people.
-String formatMegabytes(int bytes) {
-  final mb = bytes / 1000000;
-  return mb >= 10 ? '${mb.round()} MB' : '${mb.toStringAsFixed(1)} MB';
-}
+import 'model_tile_layout.dart';
 
 /// Settings entry for speech recognition: preview, or the optional
 /// on-device model with an explicit, resumable download.
@@ -73,7 +67,6 @@ class _ModelBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = formatMegabytes(model.spec.totalBytes);
     final progress = '${formatMegabytes(status.receivedBytes)} of $size';
-    final muted = context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant);
 
     final String title;
     final String body;
@@ -119,54 +112,18 @@ class _ModelBody extends StatelessWidget {
         ];
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2, right: 16),
-                child: Icon(
-                  status.phase == ModelPhase.installed ? Icons.record_voice_over_rounded : Icons.graphic_eq_rounded,
-                  color: context.colors.onSurfaceVariant,
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: context.text.titleMedium),
-                    const SizedBox(height: 4),
-                    Text(body, style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
-                    if (status.phase == ModelPhase.downloading || status.phase == ModelPhase.paused || status.phase == ModelPhase.failed) ...[
-                      const SizedBox(height: 10),
-                      LinearProgressIndicator(value: status.fraction, borderRadius: BorderRadius.circular(4)),
-                    ],
-                    const SizedBox(height: 8),
-                    Text(
-                      status.phase == ModelPhase.installed
-                          ? '${model.spec.name} · ${model.spec.credit}'
-                          : 'Downloaded from Hugging Face over HTTPS; no audio or personal data is sent. Wi-Fi recommended.',
-                      style: muted,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (actions.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [for (final a in actions) Padding(padding: const EdgeInsets.only(left: 8), child: a)],
-              ),
-            ),
-        ],
-      ),
+    final inProgress = status.phase == ModelPhase.downloading ||
+        status.phase == ModelPhase.paused ||
+        status.phase == ModelPhase.failed;
+    return ModelTileLayout(
+      icon: status.phase == ModelPhase.installed ? Icons.record_voice_over_rounded : Icons.graphic_eq_rounded,
+      title: title,
+      body: body,
+      progress: inProgress ? status.fraction : null,
+      footnote: status.phase == ModelPhase.installed
+          ? '${model.spec.name} · ${model.spec.credit}'
+          : 'Downloaded from Hugging Face over HTTPS; no audio or personal data is sent. Wi-Fi recommended.',
+      actions: actions,
     );
   }
 }

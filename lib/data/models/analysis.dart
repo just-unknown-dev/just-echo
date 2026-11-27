@@ -258,6 +258,7 @@ class CoachTip {
     required this.body,
     this.phrases = const [],
     this.atMs,
+    this.quote,
   });
 
   final TipKind kind;
@@ -270,12 +271,16 @@ class CoachTip {
   /// Timeline position this tip refers to, if any.
   final int? atMs;
 
+  /// The speaker's own words this tip is about, from the transcript.
+  final String? quote;
+
   Map<String, dynamic> toJson() => {
     'k': kind.name,
     't': title,
     'b': body,
     if (phrases.isNotEmpty) 'p': phrases,
     if (atMs != null) 'a': atMs,
+    if (quote != null) 'q': quote,
   };
 
   factory CoachTip.fromJson(Map<String, dynamic> j) => CoachTip(
@@ -283,7 +288,8 @@ class CoachTip {
     title: j['t'] as String,
     body: j['b'] as String,
     phrases: ((j['p'] as List?) ?? const []).cast<String>(),
-    atMs: j['a'] as int?,
+    atMs: (j['a'] as num?)?.toInt(),
+    quote: j['q'] as String?,
   );
 }
 
@@ -298,6 +304,8 @@ class SpeechAnalysis {
     required this.headline,
     this.script = const [],
     this.jargonUsed = const [],
+    this.smartTips = const [],
+    this.smartTipsBy,
   });
 
   /// Name of the transcription engine, e.g. "Preview".
@@ -315,18 +323,33 @@ class SpeechAnalysis {
   final List<ScriptWordResult> script;
   final List<String> jargonUsed;
 
-  SpeechAnalysis copyWith({List<CoachTip>? tips, String? headline}) =>
-      SpeechAnalysis(
-        engine: engine,
-        isPreview: isPreview,
-        words: words,
-        markers: markers,
-        metrics: metrics,
-        tips: tips ?? this.tips,
-        headline: headline ?? this.headline,
-        script: script,
-        jargonUsed: jargonUsed,
-      );
+  /// Personal tips an on-device language model wrote after the take (smart
+  /// tips). Kept apart from [tips], which the rule-based coach writes during
+  /// analysis.
+  final List<CoachTip> smartTips;
+
+  /// The model that wrote [smartTips]. Set once smart tips have run for this
+  /// take, even if they had nothing to add; null if they never ran.
+  final String? smartTipsBy;
+
+  SpeechAnalysis copyWith({
+    List<CoachTip>? tips,
+    String? headline,
+    List<CoachTip>? smartTips,
+    String? smartTipsBy,
+  }) => SpeechAnalysis(
+    engine: engine,
+    isPreview: isPreview,
+    words: words,
+    markers: markers,
+    metrics: metrics,
+    tips: tips ?? this.tips,
+    headline: headline ?? this.headline,
+    script: script,
+    jargonUsed: jargonUsed,
+    smartTips: smartTips ?? this.smartTips,
+    smartTipsBy: smartTipsBy ?? this.smartTipsBy,
+  );
 
   Map<String, dynamic> toJson() => {
     'engine': engine,
@@ -338,6 +361,8 @@ class SpeechAnalysis {
     'headline': headline,
     if (script.isNotEmpty) 'script': [for (final s in script) s.toJson()],
     if (jargonUsed.isNotEmpty) 'jargon': jargonUsed,
+    if (smartTips.isNotEmpty) 'smart': [for (final t in smartTips) t.toJson()],
+    if (smartTipsBy != null) 'smartBy': smartTipsBy,
   };
 
   factory SpeechAnalysis.fromJson(Map<String, dynamic> j) => SpeechAnalysis(
@@ -364,6 +389,11 @@ class SpeechAnalysis {
         ScriptWordResult.fromJson((s as Map).cast<String, dynamic>()),
     ],
     jargonUsed: ((j['jargon'] as List?) ?? const []).cast<String>(),
+    smartTips: [
+      for (final t in (j['smart'] as List? ?? const []))
+        CoachTip.fromJson((t as Map).cast<String, dynamic>()),
+    ],
+    smartTipsBy: j['smartBy'] as String?,
   );
 }
 

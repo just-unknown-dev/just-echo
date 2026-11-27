@@ -15,6 +15,10 @@ import '../services/cloud/firebase_cloud_auth.dart';
 import '../services/cloud/firestore_remote_store.dart';
 import '../services/cloud/sync_meta_store.dart';
 import '../services/coach/rule_based_coach.dart';
+import '../services/coach/smart/coach_model.dart';
+import '../services/coach/smart/llama_text_generator.dart';
+import '../services/coach/smart/smart_tips_licences.dart';
+import '../services/coach/smart/smart_tips_service.dart';
 import '../services/reminders/reminder_service.dart';
 import 'app_state.dart';
 
@@ -48,6 +52,19 @@ Future<AppState> registerServices() async {
     await speechModel.refresh();
   }
 
+  // Optional smart tips from an on-device language model, also downloaded
+  // on request in Settings.
+  SmartTipsService? smartTips;
+  registerSmartTipsLicences();
+  if (!kIsWeb) {
+    final model = ModelManager<CoachModelSpec>(CoachModelCatalog.recommended, folder: 'coach_models');
+    await model.refresh();
+    smartTips = SmartTipsService(
+      model: model,
+      generator: (path) => LlamaTextGenerator(path, contextSize: model.spec.contextSize),
+    );
+  }
+
   final state = AppState(
     sessionRepo: sessions,
     settingsRepo: settings,
@@ -58,6 +75,7 @@ Future<AppState> registerServices() async {
     ),
     reminders: ReminderService(),
     speechModel: speechModel,
+    smartTips: smartTips,
   );
   if (CloudSupport.firebase) state.cloudStarting();
 

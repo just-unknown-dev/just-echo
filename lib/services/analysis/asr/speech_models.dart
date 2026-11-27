@@ -30,7 +30,20 @@ class ModelFile {
   final String sha256;
 }
 
-class SpeechModelSpec {
+/// A model whose files are downloaded on request and kept on the device.
+/// Both the speech model and the smart tips model are one of these.
+abstract interface class DownloadableModel {
+  /// Folder name on disk. Change it when the files change.
+  String get id;
+
+  /// Shown to people.
+  String get name;
+
+  List<ModelFile> get files;
+  int get totalBytes;
+}
+
+class SpeechModelSpec implements DownloadableModel {
   const SpeechModelSpec({
     required this.id,
     required this.name,
@@ -46,9 +59,11 @@ class SpeechModelSpec {
   });
 
   /// Folder name and settings key. Change it when the files change.
+  @override
   final String id;
 
   /// Shown to people, e.g. "Parakeet 110M (English)".
+  @override
   final String name;
   final SpeechModelKind kind;
   final ModelFile encoder;
@@ -66,6 +81,8 @@ class SpeechModelSpec {
   /// model so only a few percent of correctly heard words fall below it.
   final double confidenceKnee;
 
+  @override
   List<ModelFile> get files => [encoder, decoder, joiner, tokens];
+  @override
   int get totalBytes => files.fold(0, (sum, f) => sum + f.bytes);
 }

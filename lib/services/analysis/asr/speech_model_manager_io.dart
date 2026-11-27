@@ -11,17 +11,18 @@ import 'model_downloader.dart';
 import 'speech_model_manager.dart';
 import 'speech_models.dart';
 
-class PlatformSpeechModelManager implements SpeechModelManager {
-  PlatformSpeechModelManager(
+class PlatformModelManager<S extends DownloadableModel> implements ModelManager<S> {
+  PlatformModelManager(
     this.spec, {
+    required String folder,
     Future<Directory> Function()? baseDir,
     ModelDownloader? downloader,
     this.retryDelay = const Duration(seconds: 2),
-  }) : _baseDir = baseDir ?? defaultBaseDir,
+  }) : _baseDir = baseDir ?? (() => defaultBaseDir(folder)),
        _downloader = downloader ?? ModelDownloader();
 
   @override
-  final SpeechModelSpec spec;
+  final S spec;
   final Future<Directory> Function() _baseDir;
   final ModelDownloader _downloader;
 
@@ -42,16 +43,17 @@ class PlatformSpeechModelManager implements SpeechModelManager {
   @override
   String? get installedDir => _installedDir;
 
-  /// Where models live. On Android this is the app's `no_backup` folder, so
-  /// a large, re-downloadable file never goes into Google Drive backups.
-  static Future<Directory> defaultBaseDir() async {
+  /// Where models of one kind live. On Android this is in the app's
+  /// `no_backup` folder, so a large, re-downloadable file never goes into
+  /// Google Drive backups.
+  static Future<Directory> defaultBaseDir(String folder) async {
     final support = await getApplicationSupportDirectory();
     if (Platform.isAndroid) {
       // getApplicationSupportDirectory() is <data>/files; Android excludes
       // <data>/no_backup (Context.getNoBackupFilesDir) from Auto Backup.
-      return Directory(p.join(p.dirname(support.path), 'no_backup', 'speech_models'));
+      return Directory(p.join(p.dirname(support.path), 'no_backup', folder));
     }
-    return Directory(p.join(support.path, 'speech_models'));
+    return Directory(p.join(support.path, folder));
   }
 
   Future<Directory> _modelDir() async => Directory(p.join((await _baseDir()).path, spec.id));
@@ -73,7 +75,7 @@ class PlatformSpeechModelManager implements SpeechModelManager {
       status.value = ModelStatus(have > 0 ? ModelPhase.paused : ModelPhase.absent,
           receivedBytes: have, totalBytes: spec.totalBytes);
     } catch (e) {
-      debugPrint('Speech model check failed: $e');
+      debugPrint('${spec.name}: check failed: $e');
     }
   }
 
@@ -149,11 +151,11 @@ class PlatformSpeechModelManager implements SpeechModelManager {
           _fail(dir, e.message);
           return;
         } on FileSystemException catch (e) {
-          debugPrint('Speech model write failed: $e');
+          debugPrint('${spec.name}: write failed: $e');
           _fail(dir, 'Not enough free space, or storage is unavailable.');
           return;
         } catch (e) {
-          debugPrint('Speech model download failed: $e');
+          debugPrint('${spec.name}: download failed: $e');
           _fail(dir, 'The download stopped unexpectedly.');
           return;
         }
@@ -187,4 +189,9 @@ class PlatformSpeechModelManager implements SpeechModelManager {
     if (dir.existsSync()) await dir.delete(recursive: true);
     status.value = ModelStatus(ModelPhase.absent, totalBytes: spec.totalBytes);
   }
+}
+
+class PlatformSpeechModelManager extends PlatformModelManager<SpeechModelSpec> implements SpeechModelManager {
+  PlatformSpeechModelManager(super.spec, {super.baseDir, super.downloader, super.retryDelay})
+    : super(folder: 'speech_models');
 }

@@ -35,12 +35,14 @@ class ModelStatus {
   String toString() => 'ModelStatus($phase, $receivedBytes/$totalBytes${error == null ? '' : ', $error'})';
 }
 
-/// Owns the optional speech model: whether it's on the device, and the
-/// explicit, resumable download that puts it there.
-abstract class SpeechModelManager {
-  factory SpeechModelManager(SpeechModelSpec spec) = impl.PlatformSpeechModelManager;
+/// Owns one optional model: whether it's on the device, and the explicit,
+/// resumable download that puts it there.
+abstract class ModelManager<S extends DownloadableModel> {
+  /// Keeps the model in [folder] (one folder per kind of model). Other
+  /// versions found there are deleted, so give each kind its own folder.
+  factory ModelManager(S spec, {required String folder}) = impl.PlatformModelManager<S>;
 
-  SpeechModelSpec get spec;
+  S get spec;
 
   /// Current state; listen to show download progress.
   Signal<ModelStatus> get status;
@@ -59,4 +61,9 @@ abstract class SpeechModelManager {
 
   /// Deletes the model (and any partial download).
   Future<void> remove();
+}
+
+/// The optional speech recognition model.
+abstract class SpeechModelManager implements ModelManager<SpeechModelSpec> {
+  factory SpeechModelManager(SpeechModelSpec spec) = impl.PlatformSpeechModelManager;
 }

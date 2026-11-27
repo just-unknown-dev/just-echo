@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
@@ -34,22 +36,34 @@ class JustEchoApp extends StatefulWidget {
 class _JustEchoAppState extends State<JustEchoApp> with WidgetsBindingObserver {
   late final GoRouter _router = buildRouter(widget.state);
 
+  /// Desktop: frees the smart tips model before the app quits.
+  late final AppLifecycleListener _exitListener;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _exitListener = AppLifecycleListener(onExitRequested: () async {
+      await widget.state.smartTips?.dispose();
+      return AppExitResponse.exit;
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _exitListener.dispose();
     _router.dispose();
     super.dispose();
   }
 
+  static bool get _isPhone =>
+      !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) widget.state.onResume();
+    if (state == AppLifecycleState.paused && _isPhone) widget.state.onPause();
   }
 
   @override
