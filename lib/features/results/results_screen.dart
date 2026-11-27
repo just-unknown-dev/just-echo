@@ -286,29 +286,66 @@ class _ResultsScreenState extends State<ResultsScreen> {
           ],
           const SectionHeader('Recovery coach'),
           CoachSection(tips: a.tips, onJump: _audioAvailable ? _jumpTo : null),
-          const SizedBox(height: 24),
-          if (s.mode == PracticeMode.reading) ...[
-            FilledButton.tonalIcon(
-              onPressed: _nextParagraph,
-              icon: const Icon(Icons.shuffle_rounded),
-              label: const Text('New paragraph'),
-            ),
-            const SizedBox(height: 12),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _tryAgain,
-                  icon: const Icon(Icons.replay_rounded),
-                  label: const Text('Try again'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: FilledButton(onPressed: _done, child: const Text('Done'))),
-            ],
-          ),
         ],
+      ),
+      bottomNavigationBar: _ActionBar(
+        onNextParagraph: s.mode == PracticeMode.reading ? _nextParagraph : null,
+        onTryAgain: _tryAgain,
+        onDone: _done,
+      ),
+    );
+  }
+}
+
+/// Docked next-step buttons, so they stay in reach however long the results are.
+class _ActionBar extends StatelessWidget {
+  const _ActionBar({required this.onNextParagraph, required this.onTryAgain, required this.onDone});
+  final VoidCallback? onNextParagraph;
+  final VoidCallback onTryAgain;
+  final VoidCallback onDone;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 600;
+    return Material(
+      color: context.colors.surfaceContainerLow,
+      child: DecoratedBox(
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: context.colors.outlineVariant))),
+        child: SafeArea(
+          top: false,
+          child: ContentWidth(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 12, wide ? 24 : 16, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (onNextParagraph != null) ...[
+                    FilledButton.tonalIcon(
+                      onPressed: onNextParagraph,
+                      icon: const Icon(Icons.shuffle_rounded),
+                      label: const Text('New paragraph'),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: onTryAgain,
+                          icon: const Icon(Icons.replay_rounded),
+                          label: const Text('Try again'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: FilledButton(onPressed: onDone, child: const Text('Done'))),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
