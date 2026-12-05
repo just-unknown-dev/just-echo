@@ -16,7 +16,14 @@ enum SpeechModelKind {
 }
 
 class ModelFile {
-  const ModelFile({required this.name, required this.urls, required this.bytes, required this.sha256});
+  const ModelFile({
+    required this.name,
+    required this.urls,
+    required this.bytes,
+    required this.sha256,
+    this.unpack = false,
+    this.unneeded = const [],
+  });
 
   /// File name on disk.
   final String name;
@@ -28,6 +35,14 @@ class ModelFile {
 
   /// Lowercase hex SHA-256 of the file.
   final String sha256;
+
+  /// An archive (.tar.bz2, .tar.gz or .zip, by [name]) that is unpacked into
+  /// the model's folder once checked, then deleted.
+  final bool unpack;
+
+  /// Paths in the unpacked archive that the app doesn't use, deleted after
+  /// unpacking to save space.
+  final List<String> unneeded;
 }
 
 /// A model whose files are downloaded on request and kept on the device.

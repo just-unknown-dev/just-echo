@@ -72,6 +72,7 @@ dependencies:
   llamadart_llama_cpp_flutter: ^0.22.0
   # RAM and free storage, checked before the smart tips download.
   device_info_plus: ^13.3.0
+  archive: 4.7.1
 
 dev_dependencies:
   flutter_test:

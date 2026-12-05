@@ -36,6 +36,27 @@ class AccentChip extends StatelessWidget {
   );
 }
 
+/// The icon of a button that plays the reference reading: [idle], a stop
+/// sign while it plays, or a spinner while a downloaded voice gets ready.
+class ReadingIcon extends StatelessWidget {
+  const ReadingIcon({super.key, required this.voice, required this.idle, this.size = 20});
+  final ReferenceVoice voice;
+  final IconData idle;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SignalBuilder2(
+    signal1: voice.speaking,
+    signal2: voice.preparing,
+    builder: (context, speaking, preparing, _) => preparing
+        ? SizedBox.square(
+            dimension: size,
+            child: const Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2)),
+          )
+        : Icon(speaking ? Icons.stop_rounded : idle, size: size),
+  );
+}
+
 /// Says so when the device has no voice for the chosen accent and the
 /// closest one read instead.
 class VoiceFallbackNote extends StatelessWidget {
@@ -58,7 +79,8 @@ class VoiceFallbackNote extends StatelessWidget {
             Expanded(
               child: Text(
                 'This device has no ${fallback.asked.label} voice, so a ${fallback.used.label} voice read it. '
-                "You can add one in your device's text-to-speech or speech settings.",
+                "You can add one in your device's text-to-speech or speech settings"
+                '${appState.voices.offersPacksFor(fallback.asked) ? ', or download one in Settings > Reading voice' : ''}.',
                 style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
               ),
             ),

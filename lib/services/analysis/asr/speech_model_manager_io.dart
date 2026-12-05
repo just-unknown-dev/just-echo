@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
+import 'package:archive/archive_io.dart' show extractFileToDisk;
 import 'package:flutter/foundation.dart';
 import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
 import 'package:path/path.dart' as p;
@@ -83,15 +85,26 @@ class PlatformModelManager<S extends DownloadableModel> implements ModelManager<
     final marker = File(p.join(dir.path, _marker));
     if (!marker.existsSync()) return false;
     for (final f in spec.files) {
+      if (f.unpack) {
+        if (!_unpackedMarker(dir, f).existsSync()) return false;
+        continue;
+      }
       final file = File(p.join(dir.path, f.name));
       if (!file.existsSync() || file.lengthSync() != f.bytes) return false;
     }
     return true;
   }
 
+  /// Written once an archive is unpacked (the archive itself is deleted).
+  static File _unpackedMarker(Directory dir, ModelFile f) => File(p.join(dir.path, '${f.name}.unpacked'));
+
   int _bytesOnDisk(Directory dir) => spec.files.fold(
     0,
-    (sum, f) => sum + ModelDownloader.bytesOnDisk(f, File(p.join(dir.path, f.name))),
+    (sum, f) =>
+        sum +
+        (f.unpack && _unpackedMarker(dir, f).existsSync()
+            ? f.bytes
+            : ModelDownloader.bytesOnDisk(f, File(p.join(dir.path, f.name)))),
   );
 
   Future<void> _removeStale(Directory base) async {
@@ -118,6 +131,10 @@ class PlatformModelManager<S extends DownloadableModel> implements ModelManager<
 
     for (final file in spec.files) {
       final dest = File(p.join(dir.path, file.name));
+      if (file.unpack && _unpackedMarker(dir, file).existsSync()) {
+        done += file.bytes;
+        continue;
+      }
       var retries = 0;
       while (true) {
         try {
@@ -160,6 +177,25 @@ class PlatformModelManager<S extends DownloadableModel> implements ModelManager<
           return;
         }
       }
+      if (file.unpack) {
+        status.value = ModelStatus(ModelPhase.downloading,
+            receivedBytes: done + file.bytes, totalBytes: total, unpacking: true);
+        try {
+          await unpackArchive(dest.path, dir.path, file.unneeded);
+          await _unpackedMarker(dir, file).writeAsString(file.sha256);
+          await dest.delete();
+        } on FileSystemException catch (e) {
+          debugPrint('${spec.name}: unpack failed: $e');
+          _fail(dir, 'Not enough free space, or storage is unavailable.');
+          return;
+        } catch (e) {
+          debugPrint('${spec.name}: unpack failed: $e');
+          // It passed its checksum, so download it again rather than retry.
+          if (dest.existsSync()) await dest.delete();
+          _fail(dir, 'The download could not be unpacked. Please try again.');
+          return;
+        }
+      }
       done += file.bytes;
     }
 
@@ -190,6 +226,20 @@ class PlatformModelManager<S extends DownloadableModel> implements ModelManager<
     status.value = ModelStatus(ModelPhase.absent, totalBytes: spec.totalBytes);
   }
 }
+
+/// Unpacks [archivePath] into [outDir] in a background isolate, then deletes
+/// the [unneeded] paths (relative to [outDir]).
+Future<void> unpackArchive(String archivePath, String outDir, List<String> unneeded) => Isolate.run(() async {
+  await extractFileToDisk(archivePath, outDir, verify: true);
+  for (final rel in unneeded) {
+    final path = p.join(outDir, rel);
+    if (FileSystemEntity.isDirectorySync(path)) {
+      Directory(path).deleteSync(recursive: true);
+    } else if (File(path).existsSync()) {
+      File(path).deleteSync();
+    }
+  }
+});
 
 class PlatformSpeechModelManager extends PlatformModelManager<SpeechModelSpec> implements SpeechModelManager {
   PlatformSpeechModelManager(super.spec, {super.baseDir, super.downloader, super.retryDelay})

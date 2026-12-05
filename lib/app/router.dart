@@ -15,6 +15,7 @@ import '../features/progress/progress_screen.dart';
 import '../features/results/results_screen.dart';
 import '../features/settings/privacy_policy_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/settings/voices_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/today/today_screen.dart';
 import 'app_state.dart';
@@ -29,6 +30,7 @@ class Routes {
   static const settings = '/settings';
   static const account = '/account';
   static const privacy = '/privacy';
+  static const voices = '/voices';
 
   static String drillLibrary(DrillKind kind) => '/practice/drills/${kind.name}';
   static const eli5Picker = '/practice/eli5';
@@ -94,6 +96,7 @@ GoRouter buildRouter(AppState state) => GoRouter(
     // Full-screen screens above the tab bar.
     GoRoute(path: Routes.account, builder: (_, _) => const AccountScreen()),
     GoRoute(path: Routes.privacy, builder: (_, _) => const PrivacyPolicyScreen()),
+    GoRoute(path: Routes.voices, builder: (_, _) => const VoicesScreen()),
     GoRoute(
       path: '/drill/:id',
       builder: (_, st) => DrillSessionScreen(drillId: st.pathParameters['id']!),
