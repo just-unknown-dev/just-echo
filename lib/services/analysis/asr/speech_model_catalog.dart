@@ -27,8 +27,8 @@ class SpeechModelCatalog {
     decoder: ModelFile(
       name: 'decoder-epoch-30-avg-1.onnx',
       urls: ['$_hf/k2-fsa/sherpa-onnx-zipformer-gigaspeech-2023-12-12/resolve/main/decoder-epoch-30-avg-1.onnx'],
-      bytes: 2093081,
-      sha256: '852b65653e65ec5436b61ab8cea819847666c1dd4c5821a94989788f85adbe76',
+      bytes: 2093080,
+      sha256: '9610f32e7adb66dd57fc31af532652cdaa590bc3bbf7072a480b01c30592bdda',
     ),
     joiner: ModelFile(
       name: 'joiner-epoch-30-avg-1.int8.onnx',
