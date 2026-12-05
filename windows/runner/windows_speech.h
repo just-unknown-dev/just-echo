@@ -13,8 +13,10 @@
 // playback position (lib/services/audio/windows_speech.dart).
 //
 // Channel "just_echo/windows_speech", method "synthesize" with
-// {text, locale, rate} returns {audio: WAV bytes, words: [[ms, offset], ...]},
-// where offset is the UTF-16 index in text of the word starting at ms.
+// {text, locale, rate, voice?} returns {audio: WAV bytes, words: [[ms,
+// offset], ...]}, where offset is the UTF-16 index in text of the word
+// starting at ms. voice is a display name; without it (or if it isn't
+// installed) the locale picks the voice.
 class WindowsSpeech {
  public:
   // Replies are delivered through |window|'s message queue.

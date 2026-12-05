@@ -109,10 +109,20 @@ class SettingsScreen extends StatelessWidget {
                           ],
                         ),
                       ),
+                      SignalConsumer(
+                        signals: [state.voices.deviceVoices, for (final p in state.voices.packs) p.status],
+                        builder: (context, _) => ListTile(
+                          leading: const Icon(Icons.record_voice_over_outlined),
+                          title: const Text('Reading voice'),
+                          subtitle: Text('${s.accent.label}: ${state.voiceFor(s.accent).label}'),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => context.push(Routes.voices),
+                        ),
+                      ),
                       SwitchListTile(
                         secondary: const Icon(Icons.headphones_rounded),
                         value: s.shadowAlong,
-                        onChanged: ReferenceVoice.ttsSupported
+                        onChanged: ReferenceVoice.canSpeak(state.voiceFor(s.accent))
                             ? (v) => state.updateSettings((x) => x.copyWith(shadowAlong: v))
                             : null,
                         title: const Text('Shadow along by default'),

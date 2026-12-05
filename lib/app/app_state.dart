@@ -13,6 +13,8 @@ import '../services/analysis/speech_analyzer.dart';
 import '../services/analysis/text_utils.dart';
 import '../services/audio/audio_store.dart';
 import '../services/audio/recording_controller.dart';
+import '../services/audio/voices/voice_catalog.dart';
+import '../services/audio/voices/voice_library.dart';
 import '../services/cloud/cloud_auth.dart';
 import '../services/cloud/remote_store.dart';
 import '../services/cloud/sync_meta_store.dart';
@@ -47,12 +49,14 @@ class AppState {
     required this.reminders,
     this.speechModel,
     this.smartTips,
+    VoiceLibrary? voices,
     CloudAuth? auth,
     RemoteStore? remote,
     SyncMetaStore? syncMeta,
     DateTime Function()? clock,
   }) : _auth = auth ?? OfflineCloudAuth(),
-       _clock = clock ?? DateTime.now {
+       _clock = clock ?? DateTime.now,
+       voices = voices ?? VoiceLibrary(packs: const [], tts: null, readDeviceVoices: () async => const []) {
     if (remote != null && _auth.available) {
       sync = _newSync(remote, syncMeta ?? InMemorySyncMetaStore());
       cloudStatus.value = CloudStatus.ready;
@@ -75,6 +79,35 @@ class AppState {
   /// Whether new free-speech takes get smart tips: turned on, and the model
   /// is on this device.
   bool get smartTipsOn => settings.value.smartTips && (smartTips?.installed ?? false);
+
+  /// The voices the reference reading can use, and the downloadable packs.
+  final VoiceLibrary voices;
+
+  /// The voice chosen for [accent] on this device.
+  VoiceChoice voiceFor(Accent accent) => voices.resolve(accent, settings.value.voiceFor(accent));
+
+  /// Reads [accent] in the voice saved as [id] from now on; null for
+  /// automatic.
+  Future<void> setVoice(Accent accent, String? id) => updateSettings((s) => s.withVoice(accent, id));
+
+  /// Deletes a downloaded voice pack. Accents that used one of its voices go
+  /// back to automatic.
+  Future<void> removeVoicePack(ModelManager<VoicePack> pack) async {
+    final prefix = '${pack.spec.key}/';
+    final s = settings.value;
+    final using = [
+      for (final e in s.voices.entries)
+        if (e.value.startsWith(prefix)) e.key,
+    ];
+    if (using.isNotEmpty) {
+      await updateSettings((x) => x.copyWith(voices: {
+        for (final e in x.voices.entries)
+          if (!e.value.startsWith(prefix)) e.key: e.value,
+      }));
+    }
+    await voices.release();
+    await pack.remove();
+  }
 
   /// Sign-in. Offline until [attachCloud] swaps in the real one.
   CloudAuth get auth => _auth;
@@ -186,8 +219,11 @@ class AppState {
     smartTips?.resume();
   }
 
-  /// When a phone app goes to the background.
-  void onPause() => unawaited(smartTips?.pause());
+  /// When a phone app goes to the background: frees the models in memory.
+  void onPause() {
+    unawaited(smartTips?.pause());
+    unawaited(voices.release());
+  }
 
   void refreshDay() {
     final d = dayOf(_clock());

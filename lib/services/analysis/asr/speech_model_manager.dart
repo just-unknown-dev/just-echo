@@ -20,7 +20,7 @@ enum ModelPhase {
 }
 
 class ModelStatus {
-  const ModelStatus(this.phase, {this.receivedBytes = 0, this.totalBytes = 0, this.error});
+  const ModelStatus(this.phase, {this.receivedBytes = 0, this.totalBytes = 0, this.error, this.unpacking = false});
 
   final ModelPhase phase;
   final int receivedBytes;
@@ -29,10 +29,15 @@ class ModelStatus {
   /// Why the last download failed, in plain words.
   final String? error;
 
+  /// While [ModelPhase.downloading]: an archive has arrived and is being
+  /// unpacked.
+  final bool unpacking;
+
   double get fraction => totalBytes <= 0 ? 0 : (receivedBytes / totalBytes).clamp(0.0, 1.0);
 
   @override
-  String toString() => 'ModelStatus($phase, $receivedBytes/$totalBytes${error == null ? '' : ', $error'})';
+  String toString() =>
+      'ModelStatus($phase, $receivedBytes/$totalBytes${unpacking ? ', unpacking' : ''}${error == null ? '' : ', $error'})';
 }
 
 /// Owns one optional model: whether it's on the device, and the explicit,

@@ -11,14 +11,21 @@ class WindowsSpeech {
 
   static bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
 
-  /// Synthesizes [text] in the voice for [locale] at [rate] (1.0 is the
-  /// voice's normal speed). Null when it can't, e.g. on an older build.
-  static Future<SpokenText?> synthesize(String text, {required String locale, required double rate}) async {
+  /// Synthesizes [text] in the voice named [voice], or else the voice for
+  /// [locale], at [rate] (1.0 is the voice's normal speed). Null when it
+  /// can't, e.g. on an older build.
+  static Future<SpokenText?> synthesize(
+    String text, {
+    required String locale,
+    required double rate,
+    String? voice,
+  }) async {
     try {
       final reply = await _channel.invokeMapMethod<String, Object?>('synthesize', {
         'text': text,
         'locale': locale,
         'rate': rate,
+        'voice': ?voice,
       });
       final audio = reply?['audio'];
       final words = reply?['words'];

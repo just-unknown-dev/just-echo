@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_echo/services/analysis/asr/model_downloader.dart';
@@ -279,6 +280,53 @@ void main() {
       expect(m.status.value.receivedBytes, big.length + small.length);
     });
 
+    test('unpacks an archive once, dropping the parts it does not need', () async {
+      final archive = Archive()
+        ..addFile(ArchiveFile.bytes('pack/model.onnx', big))
+        ..addFile(ArchiveFile.string('pack/data/phontab', 'phonemes'))
+        ..addFile(ArchiveFile.string('pack/zh/dict.txt', 'unused'));
+      final bz2 = Uint8List.fromList(BZip2Encoder().encodeBytes(TarEncoder().encodeBytes(archive)));
+      server.files['pack.tar.bz2'] = bz2;
+      final file = fileFor(server, 'pack.tar.bz2', bz2);
+      final packed = ModelFile(
+        name: file.name,
+        urls: file.urls,
+        bytes: file.bytes,
+        sha256: file.sha256,
+        unpack: true,
+        unneeded: const ['pack/zh'],
+      );
+      PlatformModelManager<_TestModel> manager() => PlatformModelManager(
+        _TestModel([packed, fileFor(server, 'tokens.txt', small)]),
+        folder: 'unused',
+        baseDir: () async => tmp,
+        retryDelay: const Duration(milliseconds: 10),
+      );
+
+      final m = manager();
+      final unpackingSeen = Completer<void>();
+      m.status.addListener(() {
+        if (m.status.value.unpacking && !unpackingSeen.isCompleted) unpackingSeen.complete();
+      });
+      await m.download();
+      expect(unpackingSeen.isCompleted, isTrue);
+      expect(m.status.value.phase, ModelPhase.installed);
+      final dir = m.installedDir!;
+      expect(File(p.join(dir, 'pack', 'model.onnx')).readAsBytesSync(), big);
+      expect(File(p.join(dir, 'pack', 'data', 'phontab')).readAsStringSync(), 'phonemes');
+      expect(Directory(p.join(dir, 'pack', 'zh')).existsSync(), isFalse);
+      expect(File(p.join(dir, 'pack.tar.bz2')).existsSync(), isFalse, reason: 'the archive is deleted');
+
+      // A new app start sees it installed, with nothing to fetch or unpack.
+      final again = manager();
+      final before = server.requests.length;
+      await again.refresh();
+      expect(again.status.value.phase, ModelPhase.installed);
+      expect(again.status.value.receivedBytes, bz2.length + small.length);
+      await again.download();
+      expect(server.requests.length, before);
+    });
+
     test('clears out an older model version', () async {
       final old = Directory(p.join(tmp.path, 'test-v0'))..createSync(recursive: true);
       File(p.join(old.path, 'encoder.onnx')).writeAsStringSync('old');
@@ -288,4 +336,20 @@ void main() {
       expect(old.existsSync(), isFalse);
     });
   });
+}
+
+class _TestModel implements DownloadableModel {
+  _TestModel(this.files);
+
+  @override
+  final List<ModelFile> files;
+
+  @override
+  String get id => 'pack-v1';
+
+  @override
+  String get name => 'Test pack';
+
+  @override
+  int get totalBytes => files.fold(0, (sum, f) => sum + f.bytes);
 }

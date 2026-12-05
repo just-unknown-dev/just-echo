@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show mapEquals;
+
 import 'content.dart';
 
 enum AppThemeMode { system, light, dark }
@@ -13,6 +15,7 @@ class AppSettings {
     this.reminderMinute = 30,
     this.shadowAlong = false,
     this.smartTips = false,
+    this.voices = const {},
     this.prefsUpdatedAtMs = 0,
   });
 
@@ -31,6 +34,20 @@ class AppSettings {
   /// the model is; never synced.
   final bool smartTips;
 
+  /// The reading voice chosen for each accent (see VoiceLibrary for the
+  /// ids); an accent missing here uses the device's own voice. Per device,
+  /// since voices are installed per device; never synced.
+  final Map<Accent, String> voices;
+
+  String? voiceFor(Accent accent) => voices[accent];
+
+  /// [id] as the voice for [accent], or back to automatic when null.
+  AppSettings withVoice(Accent accent, String? id) => copyWith(voices: {
+    for (final e in voices.entries)
+      if (e.key != accent) e.key: e.value,
+    accent: ?id,
+  });
+
   /// When the synced preferences (accent, theme, shadow along) last changed.
   /// Reminders and onboarding are per-device and never synced.
   final int prefsUpdatedAtMs;
@@ -48,6 +65,7 @@ class AppSettings {
     int? reminderMinute,
     bool? shadowAlong,
     bool? smartTips,
+    Map<Accent, String>? voices,
     int? prefsUpdatedAtMs,
   }) => AppSettings(
     accent: accent ?? this.accent,
@@ -58,6 +76,7 @@ class AppSettings {
     reminderMinute: reminderMinute ?? this.reminderMinute,
     shadowAlong: shadowAlong ?? this.shadowAlong,
     smartTips: smartTips ?? this.smartTips,
+    voices: voices ?? this.voices,
     prefsUpdatedAtMs: prefsUpdatedAtMs ?? this.prefsUpdatedAtMs,
   );
 
@@ -70,6 +89,7 @@ class AppSettings {
     'rm': reminderMinute,
     'shadowAlong': shadowAlong,
     'smartTips': smartTips,
+    if (voices.isNotEmpty) 'voices': {for (final e in voices.entries) e.key.name: e.value},
     'prefsAt': prefsUpdatedAtMs,
   };
 
@@ -85,8 +105,17 @@ class AppSettings {
     reminderMinute: j['rm'] as int? ?? 30,
     shadowAlong: j['shadowAlong'] as bool? ?? false,
     smartTips: j['smartTips'] as bool? ?? false,
+    voices: _voicesFromJson(j['voices']),
     prefsUpdatedAtMs: (j['prefsAt'] as num?)?.toInt() ?? 0,
   );
+
+  static Map<Accent, String> _voicesFromJson(Object? json) {
+    if (json is! Map) return const {};
+    return {
+      for (final e in json.entries)
+        if (e.value is String && Accent.values.any((a) => a.name == e.key)) Accent.fromName(e.key): e.value as String,
+    };
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -99,6 +128,7 @@ class AppSettings {
       other.reminderMinute == reminderMinute &&
       other.shadowAlong == shadowAlong &&
       other.smartTips == smartTips &&
+      mapEquals(other.voices, voices) &&
       other.prefsUpdatedAtMs == prefsUpdatedAtMs;
 
   @override
@@ -111,6 +141,7 @@ class AppSettings {
     reminderMinute,
     shadowAlong,
     smartTips,
+    Object.hashAllUnordered(voices.entries.map((e) => Object.hash(e.key, e.value))),
     prefsUpdatedAtMs,
   );
 }

@@ -12,6 +12,7 @@ import '../../data/models/session.dart';
 import '../../services/analysis/script_markup.dart';
 import '../../services/audio/recording_controller.dart';
 import '../../services/audio/reference_voice.dart';
+import '../../services/audio/voices/voice_library.dart';
 import '../recording/recorder_panel.dart';
 import 'accent_widgets.dart';
 import 'script_view.dart';
@@ -32,6 +33,23 @@ class _DrillSessionScreenState extends State<DrillSessionScreen> {
   late final _recorder = RecordingController(appState.audioStore);
   late bool _shadowAlong = appState.settings.value.shadowAlong;
 
+  VoiceChoice get _voiceChoice => appState.voiceFor(appState.settings.value.accent);
+
+  @override
+  void initState() {
+    super.initState();
+    final d = _drill;
+    // A downloaded voice makes its first sentence now, so Listen is instant.
+    if (d != null) {
+      ReferenceVoice.prepare(
+        tokens: [for (final t in _tokens) t.text],
+        speakable: ScriptMarkup.speakableText(d.text),
+        targetWpm: d.targetWpm,
+        voice: _voiceChoice,
+      );
+    }
+  }
+
   @override
   void dispose() {
     _voice.dispose();
@@ -51,6 +69,7 @@ class _DrillSessionScreenState extends State<DrillSessionScreen> {
       speakable: ScriptMarkup.speakableText(d.text),
       accent: appState.settings.value.accent,
       targetWpm: d.targetWpm,
+      voice: _voiceChoice,
     );
   }
 
@@ -162,26 +181,40 @@ class _DrillSessionScreenState extends State<DrillSessionScreen> {
             ),
           ],
           VoiceFallbackNote(voice: _voice),
-          if (!ReferenceVoice.ttsSupported)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                'The reference voice is not available on Linux yet. Read the script aloud at a steady pace.',
-                style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-              ),
-            ),
-          const SizedBox(height: 8),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _shadowAlong,
-            onChanged: ReferenceVoice.ttsSupported
-                ? (v) {
-                    setState(() => _shadowAlong = v);
-                    appState.updateSettings((s) => s.copyWith(shadowAlong: v));
-                  }
-                : null,
-            title: const Text('Shadow along'),
-            subtitle: const Text('Speak at the same time as the voice. Use headphones so it isn\'t recorded.'),
+          SignalBuilder(
+            signal: appState.settings,
+            builder: (context, s, _) {
+              final canSpeak = ReferenceVoice.canSpeak(appState.voiceFor(s.accent));
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!canSpeak)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        'Linux has no reference voice of its own. Download one in Settings > Reading voice, or read '
+                        'the script aloud at a steady pace.',
+                        style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                      ),
+                    ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: _shadowAlong,
+                    onChanged: canSpeak
+                        ? (v) {
+                            setState(() => _shadowAlong = v);
+                            appState.updateSettings((s) => s.copyWith(shadowAlong: v));
+                          }
+                        : null,
+                    title: const Text('Shadow along'),
+                    subtitle: const Text(
+                      'Speak at the same time as the voice. Use headphones so it isn\'t recorded.',
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -195,12 +228,13 @@ class _DrillSessionScreenState extends State<DrillSessionScreen> {
         },
         onStopped: () => _voice.stop(),
         onTake: _onTake,
-        trailing: SignalBuilder(
-          signal: _voice.speaking,
-          builder: (context, speaking, _) => FilledButton.tonalIcon(
-            onPressed: ReferenceVoice.ttsSupported ? _listen : null,
+        trailing: SignalBuilder2(
+          signal1: _voice.speaking,
+          signal2: appState.settings,
+          builder: (context, speaking, s, _) => FilledButton.tonalIcon(
+            onPressed: ReferenceVoice.canSpeak(appState.voiceFor(s.accent)) ? _listen : null,
             style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 14)),
-            icon: Icon(speaking ? Icons.stop_rounded : Icons.volume_up_rounded, size: 20),
+            icon: ReadingIcon(voice: _voice, idle: Icons.volume_up_rounded),
             label: Text(speaking ? 'Stop' : 'Listen'),
           ),
         ),

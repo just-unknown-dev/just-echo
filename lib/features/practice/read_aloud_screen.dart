@@ -12,6 +12,7 @@ import '../../data/models/session.dart';
 import '../../services/analysis/script_markup.dart';
 import '../../services/audio/recording_controller.dart';
 import '../../services/audio/reference_voice.dart';
+import '../../services/audio/voices/voice_library.dart';
 import '../recording/recorder_panel.dart';
 import 'accent_widgets.dart';
 import 'script_view.dart';
@@ -41,6 +42,23 @@ class _ReadAloudScreenState extends State<ReadAloudScreen> {
   late Drill _paragraph = _initial();
   late List<ScriptToken> _tokens = ScriptMarkup.parse(_paragraph.text);
 
+  VoiceChoice get _voiceChoice => appState.voiceFor(appState.settings.value.accent);
+
+  @override
+  void initState() {
+    super.initState();
+    _prepare();
+  }
+
+  /// A downloaded voice makes the paragraph's first sentence now, so Listen
+  /// is instant.
+  void _prepare() => ReferenceVoice.prepare(
+    tokens: [for (final t in _tokens) t.text],
+    speakable: ScriptMarkup.speakableText(_paragraph.text),
+    targetWpm: _paragraph.targetWpm,
+    voice: _voiceChoice,
+  );
+
   @override
   void dispose() {
     _voice.dispose();
@@ -69,6 +87,7 @@ class _ReadAloudScreenState extends State<ReadAloudScreen> {
       _paragraph = next;
       _tokens = ScriptMarkup.parse(next.text);
     });
+    _prepare();
   }
 
   Future<void> _setDifficulty(Difficulty? d) async {
@@ -90,6 +109,7 @@ class _ReadAloudScreenState extends State<ReadAloudScreen> {
       speakable: ScriptMarkup.speakableText(p.text),
       accent: appState.settings.value.accent,
       targetWpm: p.targetWpm,
+      voice: _voiceChoice,
     );
   }
 
@@ -236,15 +256,16 @@ class _ReadAloudScreenState extends State<ReadAloudScreen> {
         beforeStart: () => _voice.stop(),
         onStopped: () => _voice.stop(),
         onTake: _onTake,
-        trailing: SignalBuilder(
-          signal: _voice.speaking,
-          builder: (context, speaking, _) => FilledButton.tonalIcon(
-            onPressed: ReferenceVoice.ttsSupported ? _listen : null,
+        trailing: SignalBuilder2(
+          signal1: _voice.speaking,
+          signal2: appState.settings,
+          builder: (context, speaking, s, _) => FilledButton.tonalIcon(
+            onPressed: ReferenceVoice.canSpeak(appState.voiceFor(s.accent)) ? _listen : null,
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 44),
               padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
-            icon: Icon(speaking ? Icons.stop_rounded : Icons.volume_up_rounded, size: 20),
+            icon: ReadingIcon(voice: _voice, idle: Icons.volume_up_rounded),
             label: Text(speaking ? 'Stop' : 'Listen'),
           ),
         ),

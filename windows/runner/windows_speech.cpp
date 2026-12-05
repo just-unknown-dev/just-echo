@@ -32,11 +32,23 @@ struct Reply {
 };
 
 EncodableValue Synthesize(const std::string& text, const std::string& locale,
-                          double rate) {
+                          const std::string& voice_name, double rate) {
   SpeechSynthesizer synth;
-  // The same voice flutter_tts picks for a language: the last one listed.
+  // The voice asked for by name; otherwise the same voice flutter_tts picks
+  // for a language: the last one listed.
   const winrt::hstring wanted = winrt::to_hstring(locale);
+  const winrt::hstring named = winrt::to_hstring(voice_name);
+  bool found = false;
   for (auto const& voice : SpeechSynthesizer::AllVoices()) {
+    if (!named.empty() &&
+        _wcsicmp(voice.DisplayName().c_str(), named.c_str()) == 0) {
+      synth.Voice(voice);
+      found = true;
+      break;
+    }
+  }
+  for (auto const& voice : SpeechSynthesizer::AllVoices()) {
+    if (found) break;
     if (_wcsicmp(voice.Language().c_str(), wanted.c_str()) == 0) {
       synth.Voice(voice);
     }
@@ -75,10 +87,10 @@ EncodableValue Synthesize(const std::string& text, const std::string& locale,
 // Runs on its own thread: WinRT's blocking get() isn't allowed on the
 // platform (UI) thread.
 void Run(HWND window, UINT message, Reply* reply, std::string text,
-         std::string locale, double rate) {
+         std::string locale, std::string voice, double rate) {
   winrt::init_apartment(winrt::apartment_type::multi_threaded);
   try {
-    reply->value = Synthesize(text, locale, rate);
+    reply->value = Synthesize(text, locale, voice, rate);
   } catch (winrt::hresult_error const& e) {
     reply->error = winrt::to_string(e.message());
   } catch (std::exception const& e) {
@@ -113,12 +125,14 @@ WindowsSpeech::WindowsSpeech(flutter::BinaryMessenger* messenger, HWND window)
     const auto* text = args ? Arg<std::string>(*args, "text") : nullptr;
     const auto* locale = args ? Arg<std::string>(*args, "locale") : nullptr;
     const auto* rate = args ? Arg<double>(*args, "rate") : nullptr;
+    const auto* voice = args ? Arg<std::string>(*args, "voice") : nullptr;
     if (!text || !locale || !rate) {
       result->Error("bad-args", "synthesize needs text, locale and rate");
       return;
     }
     auto* reply = new Reply{std::move(result)};
-    std::thread(Run, window_, reply_message_, reply, *text, *locale, *rate)
+    std::thread(Run, window_, reply_message_, reply, *text, *locale,
+                voice ? *voice : std::string(), *rate)
         .detach();
   });
 }

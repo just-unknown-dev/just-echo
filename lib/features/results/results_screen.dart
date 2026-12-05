@@ -19,6 +19,7 @@ import '../../services/audio/playback_controller.dart';
 import '../../services/audio/reference_voice.dart';
 import '../../services/coach/smart/smart_tips_prompt.dart';
 import '../../services/coach/smart/smart_tips_service.dart';
+import '../practice/accent_widgets.dart';
 import 'coach_section.dart';
 import 'transcript_views.dart';
 
@@ -130,6 +131,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
       speakable: ScriptMarkup.speakableText(drill.text),
       accent: _session!.accent,
       targetWpm: drill.targetWpm,
+      voice: appState.voiceFor(_session.accent),
     );
   }
 
@@ -210,7 +212,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                           style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
                         ),
                       ),
-                    if (s.mode.isScripted && ReferenceVoice.ttsSupported) ...[
+                    if (s.mode.isScripted && ReferenceVoice.canSpeak(appState.voiceFor(s.accent))) ...[
                       const Divider(height: 24),
                       Row(
                         children: [
@@ -219,7 +221,11 @@ class _ResultsScreenState extends State<ResultsScreen> {
                               signal: _reference.speaking,
                               builder: (context, speaking, _) => OutlinedButton.icon(
                                 onPressed: _playOriginal,
-                                icon: Icon(speaking ? Icons.stop_rounded : Icons.record_voice_over_outlined),
+                                icon: ReadingIcon(
+                                  voice: _reference,
+                                  idle: Icons.record_voice_over_outlined,
+                                  size: 18,
+                                ),
                                 label: Text(speaking ? 'Stop' : 'Play original'),
                               ),
                             ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:just_di/just_di.dart';
 
@@ -10,6 +12,11 @@ import '../services/analysis/asr/speech_model_manager.dart';
 import '../services/analysis/auto_transcriber.dart';
 import '../services/analysis/speech_analyzer.dart';
 import '../services/audio/audio_store.dart';
+import '../services/audio/reference_voice.dart';
+import '../services/audio/voices/neural_tts.dart';
+import '../services/audio/voices/voice_catalog.dart';
+import '../services/audio/voices/voice_library.dart';
+import '../services/audio/voices/voice_licences.dart';
 import '../services/cloud/cloud_support.dart';
 import '../services/cloud/firebase_cloud_auth.dart';
 import '../services/cloud/firestore_remote_store.dart';
@@ -65,6 +72,19 @@ Future<AppState> registerServices() async {
     );
   }
 
+  // Reading voices: the device's own, plus free voice packs downloaded on
+  // request in Settings (not on the web, which can't run them).
+  registerVoiceLicences();
+  final voicePacks = kIsWeb
+      ? const <ModelManager<VoicePack>>[]
+      : [for (final pack in VoiceCatalog.all) ModelManager<VoicePack>(pack, folder: 'voice_models/${pack.key}')];
+  final voices = VoiceLibrary(
+    packs: voicePacks,
+    tts: kIsWeb ? null : NeuralTts(),
+    readDeviceVoices: ReferenceVoice.deviceVoices,
+  );
+  await voices.refresh();
+
   final state = AppState(
     sessionRepo: sessions,
     settingsRepo: settings,
@@ -76,8 +96,12 @@ Future<AppState> registerServices() async {
     reminders: ReminderService(),
     speechModel: speechModel,
     smartTips: smartTips,
+    voices: voices,
   );
   if (CloudSupport.firebase) state.cloudStarting();
+  // The device's voices are listed in the background; until then a saved
+  // device voice is trusted.
+  unawaited(voices.refreshDeviceVoices());
 
   JustDi.registerSingleton<AppState>(state);
   return state;
