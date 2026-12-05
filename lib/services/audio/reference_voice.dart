@@ -8,6 +8,10 @@ import 'package:just_signals/just_signals.dart' hide AsyncSnapshot;
 
 import '../../data/models/content.dart';
 import '../analysis/text_utils.dart';
+import 'windows_speech.dart';
+
+/// When a word starts in a reading: [ms] from the start, [word] its token index.
+typedef WordStart = ({int ms, int word});
 
 /// Plays the reference reading for a shadowing drill.
 ///
@@ -15,7 +19,8 @@ import '../analysis/text_utils.dart';
 /// (`assets/audio/drills/<us|uk|india>/<drill-id>.mp3`), otherwise the
 /// device's text-to-speech voice for the accent, or the closest installed
 /// one (Indian English falls back to UK, then US). Highlights the current
-/// word as it goes.
+/// word as it goes: from the engine's word events where it sends them, from
+/// the playback position for clips and on Windows, else by estimated timing.
 class ReferenceVoice {
   ReferenceVoice() {
     if (ttsSupported) {
@@ -27,6 +32,8 @@ class ReferenceVoice {
           return;
         }
         speaking.value = true;
+        // Time the estimate from when speech really starts.
+        _watch?.reset();
       });
       _tts.setCompletionHandler(_finished);
       _tts.setCancelHandler(_finished);
@@ -34,7 +41,7 @@ class ReferenceVoice {
       _tts.setProgressHandler((text, start, end, word) {
         if (!_active) return;
         _gotProgress = true;
-        final i = _tokenAtOffset(start);
+        final i = tokenAtOffset(_tokenOffsets, start);
         if (i >= 0) wordIndex.value = i;
       });
     }
@@ -47,7 +54,9 @@ class ReferenceVoice {
   static const _ttsNormalWpm = 165;
 
   final FlutterTts _tts = FlutterTts();
-  final AudioPlayer _clipPlayer = AudioPlayer();
+
+  /// Plays studio clips, and the speech on Windows.
+  final AudioPlayer _player = AudioPlayer();
   static Set<String>? _assets;
 
   final speaking = Signal(false);
@@ -70,8 +79,18 @@ class ReferenceVoice {
 
   /// True between play() and stop()/completion.
   bool _active = false;
-  Timer? _estimator;
-  StreamSubscription<void>? _clipDone;
+
+  /// Bumped by every stop(), so a reading still being prepared can tell it
+  /// was cancelled.
+  int _run = 0;
+
+  /// The current reading plays through [_player] rather than flutter_tts.
+  bool _onPlayer = false;
+
+  /// Moves the highlight along.
+  Timer? _ticker;
+  Stopwatch? _watch;
+  StreamSubscription<void>? _playerDone;
 
   /// Speaks [tokens] (display words, markup removed) at about [targetWpm].
   Future<void> play({
@@ -83,28 +102,52 @@ class ReferenceVoice {
   }) async {
     await stop();
     _active = true;
+    final run = _run;
     final clip = await _clipPath(drillId, accent);
+    if (run != _run) return;
     if (clip != null) {
       usingClip.value = true;
       voiceFallback.value = null;
       speaking.value = true;
-      _clipDone = _clipPlayer.onPlayerComplete.listen((_) => _finished());
-      await _clipPlayer.play(AssetSource(clip));
-      _startEstimator(tokens, targetWpm);
+      await _playOnPlayer(AssetSource(clip), run, tokens, targetWpm);
       return;
     }
     if (!ttsSupported) return;
 
     usingClip.value = false;
-    _buildOffsets(speakable, tokens);
+    _tokenOffsets = tokenOffsets(speakable, tokens);
     _gotProgress = false;
+    speaking.value = true;
     final used = await _chooseVoice(accent);
+    if (run != _run) return;
     voiceFallback.value = used != null && used != accent ? (asked: accent, used: used) : null;
     final normal = kIsWeb ? 1.0 : 0.5;
     final rate = (normal * targetWpm / _ttsNormalWpm).clamp(normal * 0.5, normal * 1.5);
+
+    if (WindowsSpeech.supported) {
+      // flutter_tts adds 0.5 to the rate on Windows: the voice keeps its speed.
+      final spoken = await WindowsSpeech.synthesize(speakable, locale: (used ?? accent).locale, rate: rate + 0.5);
+      if (run != _run) return;
+      if (spoken != null) {
+        try {
+          await _playOnPlayer(
+            BytesSource(spoken.wav, mimeType: 'audio/wav'),
+            run,
+            tokens,
+            targetWpm,
+            timeline: spoken.words.isEmpty ? null : timelineFromCues(_tokenOffsets, spoken.words),
+          );
+          return;
+        } catch (e) {
+          debugPrint('Windows speech playback failed: $e');
+          await _leavePlayer();
+          if (run != _run) return;
+        }
+      }
+    }
+
     await _tts.setSpeechRate(rate);
     await _tts.awaitSpeakCompletion(false);
-    speaking.value = true;
     await _tts.speak(speakable);
     _startEstimator(tokens, targetWpm);
   }
@@ -112,29 +155,72 @@ class ReferenceVoice {
   Future<void> stop() async {
     final wasActive = _active;
     _active = false;
-    _estimator?.cancel();
-    await _clipDone?.cancel();
-    _clipDone = null;
+    _run++;
+    _ticker?.cancel();
+    _watch = null;
     if (speaking.value || wasActive) {
       try {
-        if (usingClip.value) {
-          await _clipPlayer.stop();
+        if (_onPlayer) {
+          await _player.stop();
         } else if (ttsSupported) {
           await _tts.stop();
         }
       } catch (_) {}
     }
+    await _leavePlayer();
     speaking.value = false;
     wordIndex.value = -1;
   }
 
   Future<void> dispose() async {
     await stop();
-    await _clipPlayer.dispose();
+    await _player.dispose();
     speaking.dispose();
     wordIndex.dispose();
     usingClip.dispose();
     voiceFallback.dispose();
+  }
+
+  /// Plays [source] and highlights from its playback position, by
+  /// [timeline] or, without one, by timing spread over its length.
+  Future<void> _playOnPlayer(
+    Source source,
+    int run,
+    List<String> tokens,
+    int targetWpm, {
+    List<WordStart>? timeline,
+  }) async {
+    _onPlayer = true;
+    _playerDone = _player.onPlayerComplete.listen((_) => _finished());
+    await _player.play(source);
+    if (run != _run) return;
+    if (timeline == null) {
+      final ms = (await _player.getDuration())?.inMilliseconds;
+      if (run != _run) return;
+      timeline = estimatedTimeline(tokens, ms != null && ms > 0 ? ms.toDouble() : _spokenMs(tokens, targetWpm));
+    }
+    final words = timeline;
+    var busy = false;
+    _ticker = Timer.periodic(const Duration(milliseconds: 25), (_) async {
+      if (busy) return;
+      busy = true;
+      try {
+        final position = await _player.getCurrentPosition();
+        if (run == _run && _active && position != null) {
+          wordIndex.value = wordAt(words, position.inMilliseconds);
+        }
+      } catch (_) {
+        // Stopped or released meanwhile.
+      } finally {
+        busy = false;
+      }
+    });
+  }
+
+  Future<void> _leavePlayer() async {
+    _onPlayer = false;
+    await _playerDone?.cancel();
+    _playerDone = null;
   }
 
   /// Switches TTS to [accent], or the closest accent with an installed
@@ -181,52 +267,83 @@ class ReferenceVoice {
 
   void _finished() {
     _active = false;
-    _estimator?.cancel();
+    _ticker?.cancel();
     speaking.value = false;
     wordIndex.value = -1;
   }
 
   /// Advances the highlight by estimated timing when the platform doesn't
-  /// report word progress (and for studio clips).
+  /// report word progress.
   void _startEstimator(List<String> tokens, int wpm) {
     if (tokens.isEmpty) return;
-    final weights = [for (final t in tokens) syllableCount(t) + 0.5];
-    final total = weights.reduce((a, b) => a + b);
-    final totalMs = tokens.length / wpm * 60000;
-    final ends = <double>[];
-    var acc = 0.0;
-    for (final w in weights) {
-      acc += w / total * totalMs;
-      ends.add(acc);
-    }
-    final watch = Stopwatch()..start();
-    _estimator = Timer.periodic(const Duration(milliseconds: 80), (t) {
+    final words = estimatedTimeline(tokens, _spokenMs(tokens, wpm));
+    final watch = _watch = Stopwatch()..start();
+    _ticker = Timer.periodic(const Duration(milliseconds: 80), (t) {
       if (!speaking.value) {
         t.cancel();
         return;
       }
       if (_gotProgress) return; // real progress events are driving it
-      final ms = watch.elapsedMilliseconds;
-      var i = ends.indexWhere((e) => e > ms);
-      if (i < 0) i = tokens.length - 1;
-      wordIndex.value = i;
+      wordIndex.value = wordAt(words, watch.elapsedMilliseconds);
     });
   }
 
-  void _buildOffsets(String speakable, List<String> tokens) {
-    _tokenOffsets = [];
+  static double _spokenMs(List<String> tokens, int wpm) => tokens.length / wpm * 60000;
+
+  /// Word starts spread over [totalMs] by syllable count, for readings
+  /// without word timings.
+  @visibleForTesting
+  static List<WordStart> estimatedTimeline(List<String> tokens, double totalMs) {
+    final weights = [for (final t in tokens) syllableCount(t) + 0.5];
+    final total = weights.fold(0.0, (a, b) => a + b);
+    final timeline = <WordStart>[];
+    var acc = 0.0;
+    for (var i = 0; i < tokens.length; i++) {
+      timeline.add((ms: (acc / total * totalMs).round(), word: i));
+      acc += weights[i];
+    }
+    return timeline;
+  }
+
+  /// Word starts from the engine's word timings, whose offsets index the
+  /// text that was spoken (see [tokenOffsets]).
+  @visibleForTesting
+  static List<WordStart> timelineFromCues(List<int> offsets, List<({int ms, int offset})> cues) => [
+    for (final c in cues)
+      if (tokenAtOffset(offsets, c.offset) case final word when word >= 0) (ms: c.ms, word: word),
+  ];
+
+  /// The word being spoken [ms] into a reading, or -1 before the first.
+  /// [timeline] is in time order.
+  @visibleForTesting
+  static int wordAt(List<WordStart> timeline, int ms) {
+    var word = -1;
+    for (final w in timeline) {
+      if (w.ms > ms) break;
+      word = w.word;
+    }
+    return word;
+  }
+
+  /// Where each of [tokens] starts in [speakable].
+  @visibleForTesting
+  static List<int> tokenOffsets(String speakable, List<String> tokens) {
+    final offsets = <int>[];
     var from = 0;
     for (final t in tokens) {
       final i = speakable.indexOf(t, from);
-      _tokenOffsets.add(i < 0 ? from : i);
+      offsets.add(i < 0 ? from : i);
       if (i >= 0) from = i + t.length;
     }
+    return offsets;
   }
 
-  int _tokenAtOffset(int offset) {
+  /// The token at [offset] in the spoken text, or -1 before the first.
+  @visibleForTesting
+  static int tokenAtOffset(List<int> offsets, int offset) {
     var idx = -1;
-    for (var i = 0; i < _tokenOffsets.length; i++) {
-      if (_tokenOffsets[i] <= offset) idx = i;
+    for (var i = 0; i < offsets.length; i++) {
+      if (offsets[i] <= offset) idx = i;
     }
     return idx;
   }
