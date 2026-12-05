@@ -202,6 +202,8 @@ class _SignedIn extends StatelessWidget {
                   radius: 22,
                   backgroundColor: context.colors.primaryContainer,
                   foregroundImage: user.photoUrl == null ? null : NetworkImage(user.photoUrl!),
+                  // Offline or a dead link: keep showing the initial.
+                  onForegroundImageError: user.photoUrl == null ? null : (_, _) {},
                   child: Text(user.initial, style: context.text.titleMedium),
                 ),
                 const SizedBox(width: 12),
