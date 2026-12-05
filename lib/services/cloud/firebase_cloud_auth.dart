@@ -34,11 +34,19 @@ class FirebaseCloudAuth implements CloudAuth {
       ? null
       : CloudUser(
           uid: u.uid,
-          email: u.email,
-          displayName: u.displayName,
-          photoUrl: u.photoURL,
+          email: _text(u.email),
+          displayName: _text(u.displayName),
+          photoUrl: _webUrl(u.photoURL),
           providers: [for (final p in u.providerData) p.providerId],
         );
+
+  // The desktop SDKs report missing profile fields as '' rather than null.
+  static String? _text(String? s) => (s == null || s.trim().isEmpty) ? null : s.trim();
+
+  static String? _webUrl(String? s) {
+    final uri = Uri.tryParse(s?.trim() ?? '');
+    return uri != null && uri.hasAuthority && (uri.scheme == 'https' || uri.scheme == 'http') ? uri.toString() : null;
+  }
 
   @override
   Future<String?> signInWithEmail(String email, String password) => _guard(() async {
